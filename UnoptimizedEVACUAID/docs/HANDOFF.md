@@ -139,10 +139,15 @@ Cache clearing retains the osmdroid tile directory to avoid deleting a potential
 open SQLite file during rapid navigation. osmdroid's internal worker shutdown and
 resource retention still require device profiling.
 
-GitHub publishing was requested. HTTPS currently requires interactive credentials,
-and the connected GitHub app returned HTTP 404 for `DevvyTTC/test`. No successful
-remote push is claimed. The local commit and recovery instructions below preserve
-the work if remaining configured authentication cannot access the repository.
+GitHub publishing was requested. Implementation commit `102a669` was saved locally.
+The actual command `git push -u origin codex/evacuaid-remediation` was attempted
+with interactive prompts disabled, and failed with `Cannot prompt because user
+interactivity has been disabled` / `unable to get password from user`. The connected
+GitHub app also returned HTTP 404 for `DevvyTTC/test`; no usable Windows/WSL GitHub
+CLI login or configured SSH access was available. **The branch was not pushed.**
+No remote ref, PR or merge was created. This handoff and all changes are committed
+locally, with the recovery command below. The user requested no further questions
+and computer shutdown after the work; no new interactive sign-in was initiated.
 
 ## Out of scope
 

@@ -14,6 +14,7 @@
 .cxx
 local.properties
 .gradle-user/
+.kotlin/
 .tools/
 benchmark-results/
 **/__pycache__/
