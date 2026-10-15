@@ -139,15 +139,22 @@ Cache clearing retains the osmdroid tile directory to avoid deleting a potential
 open SQLite file during rapid navigation. osmdroid's internal worker shutdown and
 resource retention still require device profiling.
 
-GitHub publishing was requested. Implementation commit `102a669` was saved locally.
-The actual command `git push -u origin codex/evacuaid-remediation` was attempted
-with interactive prompts disabled, and failed with `Cannot prompt because user
-interactivity has been disabled` / `unable to get password from user`. The connected
-GitHub app also returned HTTP 404 for `DevvyTTC/test`; no usable Windows/WSL GitHub
-CLI login or configured SSH access was available. **The branch was not pushed.**
-No remote ref, PR or merge was created. This handoff and all changes are committed
-locally, with the recovery command below. The user requested no further questions
-and computer shutdown after the work; no new interactive sign-in was initiated.
+## GitHub publishing
+
+**Published to [codex/evacuaid-remediation](https://github.com/DevvyTTC/test/tree/codex/evacuaid-remediation).**
+The first successful push on 16 October 2026 included implementation commit
+`102a669` and handoff commit `24ecdcf`; the branch tracks the matching origin branch.
+This follow-up handoff records the resolved authentication blocker. No PR or merge
+was created.
+
+The earlier noninteractive push failed because Git had no usable credentials;
+the connected GitHub app also returned HTTP 404 for `DevvyTTC/test`. The user then
+requested authorization from mobile, completed Git Credential Manager's GitHub
+device sign-in, and the HTTPS Git push succeeded. Local Git authentication was
+restored; this does not establish that the separate connector's access was repaired.
+No access token or device code is stored in this repository.
+
+The user requested immediate computer shutdown after the final push and verification.
 
 ## Out of scope
 
@@ -157,8 +164,8 @@ implementation changes. Complete translations and cosmetic redesign are deferred
 
 ## Continue from this handoff
 
-1. Restore authorized GitHub access, then push the local branch:
-   `git push -u origin codex/evacuaid-remediation`. Do not force-push or merge implicitly.
+1. Continue from the published `codex/evacuaid-remediation` branch. Do not force-push
+   or merge implicitly.
 2. Complete the decisions above and create an equivalent shared-code pair.
 3. Follow [BENCHMARK_GUIDE.md](BENCHMARK_GUIDE.md) for exact build, device QA,
    provisional diagnostic collection and trace cross-check commands.
