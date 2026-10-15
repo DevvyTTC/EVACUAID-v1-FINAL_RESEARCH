@@ -1,4 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Optimized EVACUAID</string>
+    <string name="app_name">EVACUAID Prototype</string>
+    <string name="nav_help">帮助</string>
+    <string name="nav_map">地图</string>
+    <string name="nav_settings">设置</string>
 </resources>

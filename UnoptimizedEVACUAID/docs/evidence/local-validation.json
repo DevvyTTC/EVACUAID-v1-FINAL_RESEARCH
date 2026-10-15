@@ -1,0 +1,80 @@
+{
+  "date_local": "2026-10-16",
+  "timezone": "Asia/Manila",
+  "source_base": "579b3c74a4376ab70099ae1ae75b8bce5e786774",
+  "candidate": "remediated; no approved baseline pair",
+  "unit_suites": [
+    {
+      "name": "com.application.optimizedevacuaid.BenchmarkTaskTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.application.optimizedevacuaid.ExampleUnitTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.application.optimizedevacuaid.LocationPolicyTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.application.optimizedevacuaid.RoutingTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "python_tests": {
+    "tests": 5,
+    "failures": 0
+  },
+  "checks_passed": [
+    "testDebugUnitTest",
+    "assembleDebug",
+    "assembleBenchmark",
+    "assembleDebugAndroidTest",
+    "lintDebug",
+    "lintBenchmark"
+  ],
+  "checks_blocked": {
+    "connectedDebugAndroidTest": "com.android.builder.testing.api.DeviceException: No connected devices!"
+  },
+  "discarded_check": "testBenchmarkUnitTest is not registered by this AGP configuration; no pass claimed",
+  "lint": {
+    "debug": "0 errors, 11 warnings",
+    "benchmark": "0 errors, 11 warnings"
+  },
+  "request_policy_replay": {
+    "output": "REQUEST_POLICY_REPLAY input_updates=40 original_effect_dispatches=40 remediated_dispatches=1 fixture=40-small-moves-v1",
+    "interpretation": "Deterministic policy dispatch replay, not measured HTTP traffic or device latency. Historical per-update dispatch count is derived from the original effect."
+  },
+  "performance_measurements_collected": false,
+  "apks": {
+    "debug": {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "sha256": "fd2dd94f779081ef8445488af1a28565c49bc89a9b4338a8818b44ea9d13c1a6",
+      "build_id": "local-unversioned; rebuild with -PbuildId before collecting"
+    },
+    "benchmark": {
+      "path": "app/build/outputs/apk/benchmark/app-benchmark.apk",
+      "sha256": "52d36d73fe20ee0574f70ebefe3e27a2c5feef961adcb23f796739948314ba48",
+      "build_id": "local-unversioned; rebuild with -PbuildId before collecting"
+    }
+  },
+  "static_checks": [
+    "10 original center tuples preserved",
+    "documentation relative file links resolve",
+    "git diff whitespace check with original CRLF support"
+  ],
+  "final_command": "gradlew.bat testDebugUnitTest assembleDebug assembleBenchmark assembleDebugAndroidTest lintDebug lintBenchmark --no-configuration-cache --console=plain --stacktrace",
+  "final_build_result": "BUILD SUCCESSFUL in 1m 16s; Kotlin daemon access warning used compiler fallback"
+}

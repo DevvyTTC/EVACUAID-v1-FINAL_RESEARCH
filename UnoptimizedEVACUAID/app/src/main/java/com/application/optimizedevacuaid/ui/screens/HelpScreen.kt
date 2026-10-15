@@ -1,100 +1,68 @@
 package com.application.optimizedevacuaid.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.tooling.preview.Preview
-import com.application.optimizedevacuaid.ui.theme.UnoptimizedEVACUAIDTheme
-
-data class ServiceItemData(
-    val title: String,
-    val icon: ImageVector
-)
+import com.application.optimizedevacuaid.benchmark.TaskEvents
+import com.application.optimizedevacuaid.benchmark.taskTouch
+import com.application.optimizedevacuaid.core.TaskFixtures
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
-fun HelpScreen(modifier: Modifier = Modifier) {
-    val services = listOf(
-        ServiceItemData("Hotline", Icons.Default.Call),
-        ServiceItemData("Safety Tips", Icons.Default.DateRange),
-        ServiceItemData("Facilities", Icons.Default.Home),
-        ServiceItemData("Real-Time Feed", Icons.Default.Warning),
-    )
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Text(
-            text = "Services",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
-            textAlign = TextAlign.Center
-        )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            items(services) { service ->
-                ServiceItem(service)
+fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null) {
+    var task by remember { mutableStateOf<String?>(null) }
+    var token by remember { mutableIntStateOf(0) }
+    var pendingToken by remember { mutableIntStateOf(0) }
+    val drawScheduled = remember(token) { AtomicBoolean(false) }
+    val view = LocalView.current
+    fun start(name: String) {
+        if (pendingToken != 0) events?.finish(pendingToken, "cancelled", "superseded")
+        pendingToken = events?.begin(name) ?: 0
+    }
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Services", style = MaterialTheme.typography.headlineSmall)
+        Text("Research simulation — no messages, calls or emergency alerts are sent.")
+        listOf("sos" to "Simulate SOS", "alerts" to "Test alerts", "contacts" to "Test contacts").forEach { (id, title) ->
+            Button(onClick = {
+                if (pendingToken == 0) start("${id}_activation")
+                token = pendingToken
+                pendingToken = 0
+                task = id
+            }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "task_$id" }
+                .taskTouch { start(id) }) { Text(title) }
+        }
+        val currentTask = task
+        if (currentTask != null) {
+            val entries = remember(currentTask) { when (currentTask) {
+                "alerts" -> TaskFixtures.alerts()
+                "contacts" -> TaskFixtures.contacts()
+                else -> emptyList()
+            } }
+            // Endpoint: first committed frame of the visible result viewport. Offscreen items
+            // in a lazy list are deliberately NOT described as fully rendered.
+            val resultModifier = Modifier.fillMaxWidth().weight(1f).drawWithContent {
+                drawContent()
+                if (drawScheduled.compareAndSet(false, true)) {
+                    events?.afterDraw(view, token, endpoint = "result_viewport_frame_commit")
+                }
+            }.semantics { contentDescription = "result_$currentTask" }
+            if (currentTask == "sos") Box(resultModifier) { Text(TaskFixtures.SOS_MESSAGE) }
+            else LazyColumn(resultModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(entries, key = { it.id }) { entry ->
+                    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+                        Text(entry.title, style = MaterialTheme.typography.titleMedium)
+                        Text(entry.detail)
+                    } }
+                }
             }
         }
-    }
-}
-
-@Composable
-fun ServiceItem(service: ServiceItemData) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(IntrinsicSize.Min)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = Color(0xFF00E676),
-            modifier = Modifier.size(90.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = service.icon,
-                    contentDescription = service.title,
-                    modifier = Modifier.size(36.dp),
-                    tint = Color.Black
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = service.title,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            maxLines = 1
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun HelpScreenPreview() {
-    UnoptimizedEVACUAIDTheme {
-        HelpScreen()
     }
 }

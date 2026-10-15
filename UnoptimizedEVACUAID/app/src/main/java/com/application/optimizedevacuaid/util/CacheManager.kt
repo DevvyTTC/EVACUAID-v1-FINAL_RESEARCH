@@ -8,48 +8,28 @@ import kotlin.math.pow
 
 object CacheManager {
 
-    fun clearAppCache(context: Context): Long {
+    data class Result(val bytesFreed: Long, val failures: Int)
+
+    fun clearAppCache(context: Context): Result {
         var bytesFreed = 0L
+        var failures = 0
         try {
-            val cacheDir = context.cacheDir
-            if (cacheDir != null && cacheDir.exists()) {
-                bytesFreed += getFolderSize(cacheDir)
-                deleteContents(cacheDir)
-            }
-            val externalCacheDir = context.externalCacheDir
-            if (externalCacheDir != null && externalCacheDir.exists()) {
-                bytesFreed += getFolderSize(externalCacheDir)
-                deleteContents(externalCacheDir)
-            }
-            // Clear OSMDroid Tile Cache if present
-            val osmdroidCache = File(context.cacheDir, "osmdroid")
-            if (osmdroidCache.exists()) {
-                bytesFreed += getFolderSize(osmdroidCache)
-                deleteContents(osmdroidCache)
+            for (root in listOfNotNull(context.cacheDir, context.externalCacheDir).distinctBy { it.canonicalPath }) {
+                val boundary = root.canonicalFile.toPath()
+                fun remove(file: File) {
+                    if (!file.canonicalFile.toPath().startsWith(boundary)) { failures++; return }
+                    if (file.isDirectory) file.listFiles()?.forEach(::remove)
+                    val size = if (file.isFile) file.length() else 0L
+                    if (file.delete()) bytesFreed += size else failures++
+                }
+                // MapView's tile workers may still be shutting down after navigation.
+                // Never delete a potentially open osmdroid SQLite cache underneath them.
+                root.listFiles()?.filterNot { it.name == "osmdroid" }?.forEach(::remove)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            failures++
         }
-        return bytesFreed
-    }
-
-    private fun deleteContents(file: File) {
-        val files = file.listFiles() ?: return
-        for (f in files) {
-            if (f.isDirectory) {
-                deleteContents(f)
-            }
-            f.delete()
-        }
-    }
-
-    private fun getFolderSize(folder: File): Long {
-        var length = 0L
-        val files = folder.listFiles() ?: return 0L
-        for (file in files) {
-            length += if (file.isFile) file.length() else getFolderSize(file)
-        }
-        return length
+        return Result(bytesFreed, failures)
     }
 
     fun formatBytes(bytes: Long): String {

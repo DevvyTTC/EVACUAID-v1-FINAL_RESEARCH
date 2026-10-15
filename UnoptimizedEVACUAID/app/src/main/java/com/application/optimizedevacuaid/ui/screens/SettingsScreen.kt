@@ -32,6 +32,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,10 +52,9 @@ enum class SettingsSubMenu {
 }
 
 @Composable
-fun SettingsScreen(modifier: Modifier = Modifier) {
+fun SettingsScreen(modifier: Modifier = Modifier, selectedTheme: String = "System", onThemeSelected: (String) -> Unit = {}) {
     val context = LocalContext.current
     var selectedLanguage by rememberSaveable { mutableStateOf(LanguageManager.getSavedLanguage(context)) }
-    var selectedTheme by rememberSaveable { mutableStateOf(ThemeManager.getSavedTheme(context)) }
 
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
@@ -97,8 +100,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         ThemePickerDialog(
             currentTheme = selectedTheme,
             onThemeSelected = { newTheme ->
-                selectedTheme = newTheme
-                ThemeManager.saveTheme(context, newTheme)
+                onThemeSelected(newTheme)
                 showThemeDialog = false
             },
             onDismissRequest = { showThemeDialog = false }
@@ -124,6 +126,9 @@ fun ManageDataScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+
+    val scope = rememberCoroutineScope()
+    var clearing by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -154,9 +159,15 @@ fun ManageDataScreen(
         SettingItem(
             title = "Clear Cache",
             onClick = {
-                val freedBytes = CacheManager.clearAppCache(context)
-                val freedFormatted = CacheManager.formatBytes(freedBytes)
-                Toast.makeText(context, "Cache cleared successfully ($freedFormatted freed)", Toast.LENGTH_SHORT).show()
+                if (!clearing) {
+                    clearing = true
+                    scope.launch {
+                        try {
+                            val result = withContext(Dispatchers.IO) { CacheManager.clearAppCache(context.applicationContext) }
+                            Toast.makeText(context, "Deleted ${CacheManager.formatBytes(result.bytesFreed)}; ${result.failures} files could not be deleted. Map downloads retained.", Toast.LENGTH_LONG).show()
+                        } finally { clearing = false }
+                    }
+                }
             }
         )
 
