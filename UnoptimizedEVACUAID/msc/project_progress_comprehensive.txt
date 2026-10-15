@@ -1,0 +1,83 @@
+EVACUAID (EVACUation AID) - COMPREHENSIVE PROJECT PROGRESS REPORT
+Date: 2026-09-21
+
+================================================================================
+I. PROJECT SUMMARY
+================================================================================
+EVACUAID is a Disaster Risk Reduction (DRR) mobile application developed as part
+of a research study at Muntinlupa Science High School. The project aims to
+compare the response times of different app architectures:
+1. Baseline Control (Unoptimized: Eager loading/Main-thread blocking)
+2. Experimental Group (Optimized: Lazy loading/Thread management)
+
+================================================================================
+II. CORE SYSTEM PROGRESS
+================================================================================
+
+1. ARCHITECTURE & NAVIGATION
+   - Developed a centralized navigation system using Material 3's adaptive
+     NavigationSuiteScaffold.
+   - Implemented state-based screen switching between Map, Help, and Settings.
+   - Automated runtime permission requests for location services (Fine and Coarse)
+     to ensure core features are ready upon app launch.
+
+2. MAP ENGINE INFRASTRUCTURE
+   - Integrated the OSMDroid (OpenStreetMap) library for high-performance
+     geospatial rendering.
+   - Optimized map initialization by moving heavy configuration and disk
+     I/O operations to the application's startup phase in MainActivity.
+   - Configured standard Mapnik tile source to support Lazy Loading, ensuring
+     the map only fetches data for the user's active viewport.
+
+3. SERVICES DIRECTORY (HELP MODULE)
+   - Created a modern, high-utility "Services" screen.
+   - Developed a reusable ServiceItem component featuring rounded Material 3
+     surface backgrounds.
+   - Implemented a 3-column LazyVerticalGrid to efficiently display emergency
+     categories (Hotlines, Safety Tips, and Facilities).
+
+4. GLOBAL SETTINGS & LOCALIZATION
+   - Implemented a standard list-based settings interface.
+   - Built a functional Language Picker system supporting English (US),
+     Filipino, Japanese, and Simplified Chinese.
+   - Integrated state persistence to ensure user preferences survive app
+     restarts and screen rotations.
+
+5. DATA MANAGEMENT SUB-SYSTEM
+   - Created a hierarchical navigation flow for Data Management.
+   - Implemented a "Manage Data" sub-screen using animated transitions.
+   - Added UI hooks for "Clear Cache" and an experimental "Log-in" module
+     (currently in placeholder state for future server-side integration).
+
+================================================================================
+III. RESEARCH OPTIMIZATION MILESTONES
+================================================================================
+
+- THREAD MANAGEMENT: Successfully moved blocking disk access and map setup
+  off the Main UI thread, significantly reducing "Skipped Frames" and
+  eliminating Choreographer VSync warnings.
+- LAZY LOADING: Transitioned the data fetching logic from eager bulk-processing
+  to on-demand loading, which is critical for the "Experimental Group" trials.
+- RESOURCE STABILITY: Implemented stable state management using Jetpack
+  Compose 'remember' patterns, preventing memory leaks and object churn
+  during high-frequency UI updates.
+
+================================================================================
+IV. CURRENT TECHNICAL STATUS
+================================================================================
+The app is currently in its "Optimized" configuration. The core UI and
+navigation flows are stable and ready for performance benchmarking.
+
+Note: Investigation into the reliability of background location services
+is ongoing to ensure consistent pinpointing across varied device models.
+
+================================================================================
+V. UPCOMING TASKS (NEXT PHASE)
+================================================================================
+1. SOS SIGNAL MODULE: Implementation of the one-tap network-based emergency
+   alert system (Server/NCM integration).
+2. RESEARCH INSTRUMENTATION: Addition of millisecond-precision log timers
+   to capture data for ANOVA and Tukey's HSD statistical treatments.
+3. TRIAL READINESS: Preparation for 6-trial Apptim benchmarks to establish
+   mean response times (ms) and standard deviation for the research paper.
+================================================================================

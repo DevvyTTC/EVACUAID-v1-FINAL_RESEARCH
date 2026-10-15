@@ -1,0 +1,149 @@
+﻿Comprehensive Progress and Research Alignment Report: EVACUAID
+1. Executive Project Overview
+EVACUAID (EVACUation AID) is a mobile Disaster Risk Reduction (DRR) application developed at Muntinlupa Science High School. The study quantitatively evaluates the client-side performance gains achieved through source-code optimization—specifically Thread Management and Lazy Loading—versus an unoptimized code build and the existing local benchmark, iRespond Muntinlupa.
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                             EVACUAID EVALUATION                             │
+├──────────────────────┬──────────────────────────────┬───────────────────────┤
+│   Positive Control   │       Baseline Control       │  Experimental Group   │
+│ (iRespond Muntinlupa)│   (EVACUAID Unoptimized)    │ (EVACUAID Optimized)  │
+└──────────┬───────────┴──────────────┬───────────────┴───────────┬───────────┘
+           │                          │                           │
+           └──────────────────────────┼───────────────────────────┘
+                                      ▼
+                        Apptim Client-Side Latency
+                    (SOS, Alerts, Contacts, Map Render)
+                                      ▼
+                        One-Way ANOVA + Tukey's HSD
+
+
+2. Technical System Progress & Architecture
+Core Modules Implemented
+* Centralized Navigation Architecture: Implemented Android Material 3's adaptive NavigationSuiteScaffold to manage state-based transitions across the core screens (Map, Help/Services, Settings). Automated runtime permission requests for Fine and Coarse location services upon launch ensure instant feature availability.
+* * Map Engine Infrastructure: Integrated the osmdroid (OpenStreetMap) rendering library. Map initialization was refactored into MainActivity startup to eliminate runtime setup delay. The Mapnik tile source was configured with Lazy Loading so data is fetched dynamically based on the active viewport.
+* * Help & Services Directory: Constructed a Services interface using a 3-column LazyVerticalGrid and reusable Material 3 surface cards to organize emergency categories (Hotlines, Safety Tips, Facilities) efficiently.
+* * Localization & Preference Persistence: Designed a global Settings module featuring a Language Picker for English (US), Filipino, Japanese, and Simplified Chinese. User choices persist across screen rotations and app restarts.
+* * Data Management Sub-System: Created a sub-screen for data management with animated UI transitions. UI controls were added for clearing local cache, alongside a placeholder login module for future server integration.
+* Optimization & Stability Gains
+* Thread Management: Offloaded disk read/write operations and map initialization from the Main (UI) Thread to background threads, resolving Choreographer VSync frame-drop warnings and eliminating UI jank.
+* * Lazy Loading Engine: Replaced bulk, eager data loading with on-demand fetching for emergency services and map tiles.
+* * Resource Stability: Implemented Jetpack Compose remember state persistence patterns to prevent object re-allocation, memory leaks, and garbage collection pauses during frequent UI re-renders.
+* 3. Scope, Delimitations & Research Framework
+Feature Alignment (iRespond Benchmark)
+EVACUAID directly mimics core features of iRespond Muntinlupa to enable direct benchmarking:
+
+
+1. One-Tap SOS Button: Instant dispatch trigger with client-side execution feedback.
+2. 3. GPS Location Sharing: Real-time location acquisition and map pin rendering.
+4. 5. Disaster Alerts Feed: Fetching public advisories and emergency bulletins.
+6. 7. Emergency Contacts Directory: Fast access to local hotline phone numbers.
+8. Refined Scope & Delimitations
+* Inclusions: Client-side latency (touch event to visual UI completion) across 5 standardized Android smartphones using Apptim hardware tracing.
+* * Exclusions (Delimitations):
+* 
+   * Real-Time Traffic Feeds: Explicitly delimited from EVACUAID to eliminate third-party API server latency and network instability from client-side software measurements.
+   *    * External Network Transit: Server processing times, cellular tower delays, and recipient delivery times are excluded from latency metrics.
+   *    * Hardware Variables: Phone CPU/RAM specs are documented for transparency but excluded as evaluated independent variables.
+   *    * Administrative Clearances: The study does not require a Qualified Scientist (QS), as testing involves non-hazardous software performance benchmarking supervised by Research Adviser Kenneth L. Frias, MSc.
+   * 4. Standardized Testing & Statistical Framework
+Four Standardized Benchmark Tasks
+Task
+	Feature Target
+	Operational Start Marker
+	Operational End Marker
+	Task 1
+	SOS Trigger Latency
+	Touch event registered on One-Tap SOS button
+	UI confirmation banner rendered ("SOS Sent")
+	Task 2
+	Emergency Alert Fetch Time
+	Touch event registered on Alerts Feed tab
+	Complete visual rendering of advisory card list
+	Task 3
+	Emergency Directory Load Time
+	Touch event registered on Emergency Contacts
+	Complete visual rendering of contact list
+	Task 4
+	Map & Evacuation Route Render Time
+	Process launch / Touch event to open Map
+	Full rendering of map tiles, GPS pin, and route overlay
+	Anti-Caching & Process Isolation Protocol
+To satisfy the Independent and Identically Distributed (i.i.d.) sampling requirement for parametric statistics and eliminate warm-state memory skew (Georges et al., 2007; Kalibera & Jones, 2013), an explicit Anti-Caching Protocol is executed before every individual task trial:
+
+
+Bash
+# 1. Force-stop app process to clear RAM, active threads, and JIT compilation
+adb shell am force-stop com.mshs.evacuaid
+
+
+# 2. Trim non-persistent disk caches
+adb shell pm trim-caches 1000M
+
+
+This procedure aligns with Google's Android Jetpack Macrobenchmark Guidelines, ensuring every trial records cold-start execution latency.
+
+
+Benchmarking Execution Strategy
+   * Selected Method: Method 1 (Isolated Single-Action Sessions) via Apptim.
+   *    * Justification: Isolated sessions record system kernel events directly, eliminating human reaction bias and bypassing screen refresh quantization errors ($\pm 16.67\text{ ms}$ at 60 FPS / $\pm 33.33\text{ ms}$ at 30 FPS). Keeping within-group variance ($\text{MSE}$) low maximizes the statistical power of the ANOVA.
+   * 5. Statistical Treatment of Data
+                            COLLECT TRIAL DATA (ms)
+                                        │
+                                        ▼
+                           DESCRIPTIVE STATISTICS
+                      Mean (X̄) & Standard Deviation (SD)
+                                        │
+                                        ▼
+                             INFERENTIAL STATISTIC
+                              One-Way ANOVA (α = 0.05)
+                                        │
+                       ┌────────────────┴────────────────┐
+                       ▼                                 ▼
+               p < 0.05 (Significant)            p ≥ 0.05 (Not Significant)
+                       │                                 │
+                       ▼                                 ▼
+              TUKEY'S HSD POST-HOC              ACCEPT NULL HYPOTHESIS (H₀)
+       • Unoptimized vs. Optimized EVACUAID     • Skip Post-Hoc Analysis
+       • Optimized EVACUAID vs. iRespond        • Discuss hardware masking in Ch. 5
+
+
+Statistical Pipeline Map
+   1. Descriptive Statistics: Mean ($\bar{X}$) and Standard Deviation ($\text{SD}$) establish average execution speeds and trial consistency across the 3 groups.
+   2.    3. One-Way ANOVA ($\alpha = 0.05$): Evaluates if overall response times differ significantly across iRespond, EVACUAID Unoptimized, and EVACUAID Optimized.
+   4.    5. Tukey’s HSD Post-Hoc Test: If ANOVA yields $p < 0.05$, Tukey's HSD isolates pairwise comparisons—specifically measuring the exact performance gain of EVACUAID Optimized vs. Unoptimized and EVACUAID Optimized vs. iRespond using the existing dataset without needing additional experiments.
+   6.    7. Contingency Strategy ($p \ge 0.05$): If ANOVA yields a non-significant result, $H_0$ is accepted, Post-Hoc is skipped, and Chapter 5 will document hardware masking effects on modern Android processors and recommend testing on lower-tier hardware.
+   8. 6. Current Project Status & Actionable Next Steps
+The application is currently compiled in its Optimized Configuration. The remaining action items for data collection and thesis writing are structured as follows:
+
+
+Target Area
+	Action Item
+	Status
+	App Engine
+	Finalize background location tracking reliability across test phone models.
+
+
+	Ongoing
+
+
+	SOS Module
+	Complete client-side UI confirmation trigger for Task 1.
+
+
+	Next Phase
+
+
+	Instrumentation
+	Insert millisecond-precision log timers into codebase for validation against Apptim logs.
+
+
+	Next Phase
+
+
+	Data Collection
+	Execute ADB reset script and conduct Apptim trials per task across 5 test phones.
+	Pending
+	Manuscript
+	Update Chapter 2 (Anti-Caching literature) and Chapter 3 (Methodology, ADB Protocol, ANOVA + Tukey's HSD).
+	Ready for Drafting

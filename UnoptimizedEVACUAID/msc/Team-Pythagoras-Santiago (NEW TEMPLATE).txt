@@ -1,0 +1,1147 @@
+﻿EVACUAID (EVACUation AID):  A Disaster Risk Reduction Mobile Application Designed for Optimal Response Time
+
+
+A Research Paper 
+Presented to the
+Faculty Department
+Muntinlupa Science High School
+
+
+
+
+
+
+
+
+
+
+
+
+In Partial Fulfillment
+of the Requirements for
+Junior High School
+
+
+
+
+By
+Jaimee Brianna O. Santiago (Primary Author)
+Gio Aurius D. de los Reyes (Co-Author)
+Brielle T. Gonzales (Co-Author)
+Kate Louise R. Guinto (Co-Author)
+Angela P. Lumbo (Co-Author)
+Seravee Zyrine A. Tagle (Co-Author)
+Donn Mateo D. Valenzuela (Co-Author)
+Ethanna Leah G. Valle (Co-Author)
+Kendra Faith Y. Villarisis (Co-Author)
+January 2027
+
+
+
+
+RECOMMENDATION FOR ORAL EXAMINATION
+This thesis entitled “EVACUAID (EVACUation AID):  A Disaster Risk Reduction Mobile Application Designed for Optimal Response Time” prepared and submitted by <First name MI Last name>, in partial fulfillment of the requirements for Junior High School has been examined and is recommended for Oral Examination.
+                                     _____________________
+                                                  Kenneth L. Frias, MSc                                                                             Adviser
+_____________________________________________________________________
+FINAL APPROVAL
+        Accepted and approved in partial fulfillment of the requirements for Junior High School.
+                                                                                                                                                             _____________________________
+                                                        Ador B. Querubin, EdD
+       Principal IV
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ABSTRACT
+
+
+Title:                        EVACUAID (EVACUation AID):  A Disaster Risk Reduction Mobile Application Designed for Optimal Response Time
+
+
+Researcher(s):        <Names of Researchers>
+School:                Muntinlupa Science High School
+Academic Year:        2026 - 2027
+Consultant:                John Fitz Gerald M. San Pedro
+Adviser:                Kenneth L. Frias, MSc
+_____________________________________________________________________
+        
+<Type the summary of the study (DO NOT EXCEED THIS PAGE)>
+________________
+
+
+ACKNOWLEDGMENT
+
+
+The researchers would like to express their sincere gratitude to the following persons who have been a great part in the completion of this study:
+<type here the name and reason>
+<type here the name and reason>
+<type here the name and reason>
+<type here the name and reason>
+<type here the name and reason>
+<type here the name and reason>
+<type here the name and reason>
+<type here the name and reason>
+<type here the name and reason>
+<type here the name and reason>
+<type here the name and reason>        
+
+
+The Researchers
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+________________
+
+
+TABLE OF CONTENTS
+	
+
+	
+
+	
+
+	
+
+	Title page
+	i
+	Recommendation for Oral Examination
+Abstract
+	ii
+iii
+	Acknowledgment
+	iv
+	Table of Contents
+	v
+	List of Tables
+	vii
+	List of Figures
+	vii
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Chapter
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	1
+	THE PROBLEM AND ITS SETTING
+	
+
+	
+
+	
+
+	Introduction
+	   1
+	
+
+	
+
+	Theoretical/Conceptual Framework
+	   3
+	
+
+	
+
+	Statement of the Problem
+	
+
+	
+
+	5
+	
+
+	
+
+	Statement of the Hypothesis
+	
+
+	
+
+	6
+	
+
+	
+
+	Assumptions of the Study
+	
+
+	
+
+	6
+	
+
+	
+
+	Scope and Delimitation
+	
+
+	
+
+	7
+	
+
+	
+
+	Significance of the Study
+	
+
+	
+
+	8
+	
+
+	
+
+	Definition of Terms
+	
+
+	
+
+	
+
+	9
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	2
+	REVIEW OF RELATED LITERATURE
+	
+
+	
+
+	
+
+	
+
+	Communication and Notification
+	
+
+	
+
+	
+
+	12
+	
+
+	
+
+	Short Message Service (SMS)
+	
+
+	
+
+	
+
+	12
+	
+
+	
+
+	Global Positioning Service (GPS)
+	
+
+	13
+	
+
+	
+
+	Android Studio
+	
+
+	13
+	
+
+	
+
+	Osmdroid (OpenStreetMaps-Tools for Android)
+	
+
+	14
+	
+
+	
+
+	Weak Disaster Preparedness
+	
+
+	14
+	
+
+	
+
+	Disaster Risk Reduction Management Apps
+	
+
+	14
+	
+
+	
+
+	Similar Applications
+	
+
+	15
+	
+
+	
+
+	Mobile App Optimization
+	
+
+	15
+	
+
+	
+
+	Synthesis of the Reviewed Literature
+	
+
+	16
+	
+
+	
+
+	Gap/s Bridged by the Study
+	
+
+	16
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	3
+	RESEARCH METHODOLOGY
+	
+
+	
+
+	
+
+	
+
+	
+
+	Research Design
+	
+
+	
+
+	
+
+	17
+	
+
+	
+
+	Sources of Data
+	
+
+	
+
+	
+
+	18
+	
+
+	
+
+	Materials and Instruments
+	
+
+	
+
+	18
+	
+
+	
+
+	Data Gathering Procedure
+	
+
+	
+
+	18
+	
+
+	
+
+	Statistical Treatment of Data
+	
+
+	
+
+	19
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	4
+	PRESENTATION, ANALYSIS, AND INTERPRETATION OF DATA
+	
+
+	
+
+	
+
+	<page>
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	5
+	SUMMARY OF FINDINGS, CONCLUSIONS, AND RECOMMENDATIONS
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Summary of Findings
+	
+
+	
+
+	<page>
+	
+
+	
+
+	Conclusion
+	
+
+	
+
+	
+
+	<page>
+	
+
+	
+
+	Recommendation
+	
+
+	
+
+	
+
+	<page>
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	References
+	
+
+	
+
+	
+
+	
+
+	
+
+	<page>
+	Appendices
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Appendix A: <Title>
+	    <page>
+	
+
+	
+
+	Appendix B: <Title>
+	    <page>
+	
+
+	
+
+	Appendix C: <Title>
+	    <page>
+	
+
+	
+
+	Appendix D: <Title>
+	    <page>
+	
+
+	
+
+	Appendix E: <Title>
+	    <page>
+	
+
+	
+
+	Appendix F: <Title>
+	    <page>
+	
+
+	
+
+	Appendix G: <Title>
+	    <page>
+	
+
+	
+
+	Appendix H: <Title>
+	    <page>
+	
+
+	
+
+	Appendix I: <Title>
+	    <page>
+	
+
+	
+
+	Appendix J: <Title>
+	    <page>
+	
+
+	
+
+	Appendix K: <Title>
+	    <page>
+	
+
+	
+
+	Appendix L: <Title>
+	    <page>
+	
+
+	
+
+	Appendix M: <Title>
+	    <page>
+	
+
+	
+
+	Appendix N: <Title>
+	    <page>
+	
+
+	
+
+	Appendix O: <Title>
+	    <page>
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	________________
+
+
+
+
+List of Tables
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Table 1
+	<Type here>
+	<page>
+	Table 2
+	<Type here>
+	<page>
+	Table 3
+	<Type here>
+	<page>
+	Table 4
+	<Type here>
+	<page>
+	Table 5
+	<Type here>
+	<page>
+	Table 6
+	<Type here>
+	<page>
+	Table 7
+	<Type here>
+	<page>
+	Table 8
+	<Type here>
+	<page>
+	Table 9
+	<Type here>
+	<page>
+	Table10 
+	<Type here>
+	<page>
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	List of Figures
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Figure 1
+	Theoretical Model
+	4
+	Figure 2
+	Conceptual Model
+	5
+	Figure 3
+	<Type here>
+	<page>
+	Figure 4
+	<Type here>
+	<page>
+	Figure 5
+	<Type here>
+	<page>
+	Figure 6
+	<Type here>
+	<page>
+	Figure 7
+	<Type here>
+	<page>
+	Figure 8
+	<Type here>
+	<page>
+	Figure 9
+	<Type here>
+	<page>
+	Figure10
+	<Type here>
+	<page>
+	
+
+
+
+________________
+
+
+Chapter 1
+THE PROBLEM AND ITS SETTING
+Introduction
+The Philippines consistently ranks at the top of the most disaster-prone nations in the world (World Risk Report (WRR) 2024 & Congressional Policy and Budget Research Department, 2024). The country’s geographical location plays a significant role in these phenomena, as it is located along the boundary of two major tectonic plates and as well as being in the middle of a typhoon belt. Because of this, the archipelago is prone to natural disasters like earthquakes, typhoons, floods, landslides, volcanoes, and droughts (Bollettino et al., 2018). These natural disasters cause detrimental damage to our country, causing deaths, property damage, and irreversible trauma.
+
+
+Natural disasters cause severe economic effects to the country. In 2024, the total damage during major natural disasters in the Philippines was estimated to be about 43.17 billion Philippine pesos (Balita, 2025). Aside from this, 362 people have died in 2024 due to said disasters (Balita, 2025). Natural disasters have a serious effect on people, as short-term or long-term effects may lead to depression, anxiety, or PTSD (Heanoy & Brown, 2024).
+
+
+In this modern day and age, mobile applications are pivotal in enhancing community disaster preparedness and resilience, offering a range of functionalities that can significantly contribute to readiness (Permana et al., 2025). Mobile applications have been proven to be effective, innovative solutions for many of the problems we face today. However, there are many factors we need to consider such as the response time of the application. 
+
+
+It is crucial for a disaster risk reduction application to be able to respond in the appropriate response time. The prompt and timely response time from a disaster risk reduction app is crucial in saving lives and minimizing damages, which is why a disaster risk reduction app should also have fast response times (Lam et. al.,  2025). 
+ 
+ Such flaws in the response time of disaster risk reduction apps can be observed in Muntinlupa City’s iRespond Muntinlupa, a similar mobile application designed to help Muntinlupa City Residents report crises to local authorities immediately (IRespond Muntinlupa – Apps on Google Play, n.d.), with multiple reviews suggesting slow response times within the app and long hang times within the user interface.
+
+
+For a Disaster Risk Reduction (DRR) app that aims to aid the Filipino people, it needs to have the right features for the masses.  The primary objective of this research is to develop a mobile application that responds quickly in facing these natural disasters.
+
+
+Theoretical Framework
+This study was based on the ideas established by the following theories:
+Fast App Response Theory
+Fast response time in software programs directly impacts the productivity and satisfaction of its users (Cameron, 2023). For disaster response apps, system speed is important to ensure that real-time updates function without delay. A fast response time ensures that the application remains reliable. Instant delivery of information strengthens the user's trust and serves as a reliable tool for disaster response.
+Mobile App Optimization Techniques 
+Theory of Lazy Loading:
+Lazy loading is a mobile application technique that delays the loading of non-essential resources until they are needed by the user. By reducing the amount of data and processing required during the initial launch, the application consumes fewer system resources and responses more quickly. Umar et al., (2024) explained that implementing lazy loading improves application performance by decreasing loading time and enhancing the responsiveness, making it suitable for applications that require fast information delivery.
+
+
+Theory of Thread Management:
+Thread management is a mobile application technique where the basic unit of execution is organized in an app. Through having the more heavy operations of an app assigned as background threads, the app avoids interruption with the primary or user interface thread which makes the loading time faster. Umar et al., (2024) supports this by stating that having background threads helps the app remain responsive even under heavy workloads.  
+Figure 1
+Theoretical Model  
+
+Application of Optimization
+                 /  \
+                /    \
+               /      \
+Unoptimized   Optimized App
+App                                |
+         |                            |
+Slow Response        Fast Response Time
+Time
+
+Conceptual Framework
+Based on theoretical framework, the concept of the research was to establish connection between the application of mobile app optimization and the response time of the app.
+Figure 2
+Conceptual Model
+  
+
+Statement of the Problem
+        This study was aimed to deliver a fast-responding disaster management app. Specifically, this sought to answer the following sub-problems:
+1. What is the response time (in milliseconds) of iRespond across 4 tasks?
+2. What is the response time (in milliseconds) of optimized EVACUAID across 4 tasks?
+3. What is the response time (in milliseconds) of unoptimized EVACUAID across 4 tasks?
+4. Is there a significant difference in client-side response time of optimized EVACUAID,  unoptimized EVACUAID, and iRespond Muntinlupa for each task? 
+Statement of the Hypothesis
+        This study was focused on testing the alternative hypothesis that there is a significant difference in the response time of EVACUAID before and after the implementation of the selected technique. Thus, the null hypothesis was statistically tested at 0.05 significance level:
+Ho.   There is no significant difference in client-side response time of iRespond, and the response time of EVACUAID before and after the implementation of the selected technique across any of the four tasks.
+Assumptions of the Study
+The following assumptions were made regarding this study:
+1. The downloaded application in the device functions accordingly.
+2. Alpha testing is an effective software validation method.
+3. The mobile device used functions properly.
+4. The tools and materials used in the study were reliable.
+5. The data collected from the experiment results were accurate.
+Scope and Delimitation of the Study
+This study will focus on the evaluation of the response time of EVACUAID, a mobile emergency response application, with optimization techniques implemented. The application will provide real-time alerts, safety guidelines, and navigation to the nearest evacuation during signal interference. The study aims to assess the app’s response time. Data will be collected through alpha testing and simulations conducted from September 2026 to December 2026.
+
+
+This study will be delimited to earthquake scenarios up to intensity 5; other hazards such as floods, landslides, fires, and road interference or traffic fall outside the scope. The research will primarily evaluate the response time of the EVACUAID application using simulations rather than its performance in actual disaster events. External factors, including internet connectivity, mobile device model and specifications, and government response efficiency, are beyond the control and coverage of the study. The app will only be available on the Android Operating System, which will limit to users that use the same operating system and will exclude ones that use a different mobile platform.
+
+
+Significance of the Study
+This research work could contribute to disaster response efforts. Specifically, results of this study will benefit the following:
+Disaster risk reduction management personnel. The app and its features complement the DRRM programs such as drills, training, information drives, and emergency operations. EVACUAID may be used as a reliable platform to inform, warn, and coordinate with communities during emergencies.
+Mobile Application Developers. The development of EVACUAID can help mobile app developers in creating their applications by further testing mobile app optimization techniques to achieve optimal response time.                                                                     
+Computer Science and Information and Communications Technology Students. With the application of mobile app optimization techniques, CS and ICT students can further enhance their knowledge on the application of these techniques and apply it to their own work.
+Community. The community can benefit from this as the availability of a fast and responsive disaster risk reduction app can greatly help the community during times of emergencies.
+Researcher. The researchers can benefit from this study by further increasing their knowledge on app development and the optimization techniques applied during the development of the application..
+Future Researchers. This study contributes to the knowledge of disaster risk reduction management and technology integration through the use of creating an app. Furthermore, it may serve as a model for developing disaster risk reduction apps with similar systems and faster response times in other local areas.
+Definition of Terms
+        For better understanding of the discussions in this paper, the following terms were defined both conceptually and operationally.
+EVACUAID refers to a mobile-based platform designed to support community safety by providing users with timely alerts, navigation assistance, and essential disaster-related information. The term “EVACUAID” is derived from the combination of the words “Evacuate” and “Aid,” reflecting the primary function of facilitating evacuation while assisting users during disaster situations of the app. Operationally, EVACUAID serves as the developed mobile application being assessed for response time.
+
+
+Disaster Risk Reduction (DRR) refers to the policies, strategies, and practices aimed at reducing vulnerabilities and disaster risks in society (Twigg 2015, 006). Operationally, in this study, DRR in this study is defined as the design and use for EVACUAID’s features that help Filipino communities prepare for, respond to, and recover from natural disasters effectively.
+
+
+Mobile Applications are software applications designed only for small and wireless computing devices such as smartphones and tablets, rather than bigger devices such as laptops or desktops (Hanna & Wigmore, 2023). Operationally, it is the medium utilized to create EVACUAID and its features.
+
+
+Response Time refers to the amount of time it takes for an application to react to a user’s request or actions and provide the expected output (ISO/IEC 25010, 2011). Operationally, response time refers to the duration between a user's action and the expected output in EVACUAID.
+
+
+Mobile Application Optimization Techniques are coding methods used to improve the performance, speed, and responsiveness of a mobile application (Umar et al., 2024). Operationally, mobile application optimization techniques refer to the coding method  applied to EVACUAID'S to reduce the application’s response time.
+
+
+Short Message Service (SMS) is a text messaging service component of most telephone, Internet, and mobile device systems that uses standardized communication protocols to enable mobile devices to exchange short text messages (Corcuera et al., 2022). Operationally, it is a communication feature within EVACUAID used to send automated notifications and alert messages to a user.
+
+
+Global Positioning System (GPS) is a satellite-based navigation system that provides geospatial coordinates to enable real-time positioning and tracking on mobile devices (Kaplan & Hegarty, 2017). Operationally, this is used by EVACUAID to track a user’s current location.
+
+
+Operating System (OS) refers to the system software that manages computer hardware and software resources and provides common services for computer programs (Silberschatz et al., 2018). Operationally, the Android Operating System is required for a smartphone to install and execute the EVACUAID application.
+
+
+Android Studio refers to the official Integrated Development Environment (IDE) for Android app development, providing tools for code editing, debugging, and testing (Android Developers, n.d.). Operationally, this is the primary software platform used by the researchers to build, code, and debug the EVACUAID application’s features and interfaces.
+________________
+
+
+Chapter 2
+
+
+REVIEW OF RELATED LITERATURE
+
+
+
+
+This chapter presents the literature and studies reviewed which are relevant to the present study. Towards the end of this chapter, a synthesis of the state of the art and gaps in the review are presented.
+Communication and Notification
+An important feature needed in DRR apps is communication. There have been applications made for this like iAlerto and iRespondPH where the users are notified in the case of a disaster (Goh, 2023; Montefalcon, 2021). These apps help enhance community disaster response and resilience, offering a range of functionalities that can contribute significantly to disaster management.
+Global Positioning Service (GPS)
+Global Positioning Service, or GPS, will be tracking the user’s location to provide nearby evacuation routes. This is the navigation system EVACUAID will be using due to its ability to find routes (Fillone, et al., 2024), which is essential if someone isn’t familiar with one’s location in the case of a natural disaster. Additionally, GPS plays a vital role in dealing with emergency responses for its real-time tracking system, from smartphones to emergency beacons and eCalls in vehicles (Sriram, 2024).
+
+
+Distress Signal/SOS
+            Distress Signal, or SOS, will allow users to quickly alert local emergency numbers such as 911, a national emergency hotline, and the user’s emergency contacts such as family members during the time of a disaster.  EVACUAID will be applying a distress signal button designed to ensure the user’s whereabouts and to notify the emergency response center closest to where they are. (Mukesh Ram, 2022)
+Push Notifications (NCM)
+            Push notifications are pop-up alerts from an app that are sent directly to the user’s device even when the app isn't open (Airship Marketing Team, 2026). EVACUAID will be using push notifications for their ability to deliver real-time alerts and keep people informed as soon as possible (Gordon, 2026).
+
+
+Real Time Alert Feeds and Caching
+            Distress Signal, or SOS, will allow users to quickly alert local emergency numbers such as 911, a national emergency hotline, and the user’s emergency contacts such as family members during the time of a disaster.  EVACUAID will be applying a distress signal button designed to ensure the user’s whereabouts and to notify the emergency response center closest to where they are. (Mukesh Ram, 2022)[a]
+Android Studio
+EVACUAID will be utilizing Android Studio for development. It has been used as a base for a number of  apps like physics learning media (Aji, et al., 2020), and a chemical dictionary (Nazar and Zulfadli, 2017). Android Studio will be the chosen development tool because of its features that can enhance productivity as well as the build system that allows creating different variants of a project without having to make an entirely new app (Android Developers, n.d.).
+OSMDroid (OpenStreetMaps-Tools for Android)
+          EVACUAID will be implementing OSMDroid for one of the primary functions of the application, which is the map. OSMdroid is free to use and easy to integrate into the application (Memon, 2025).
+Weak Disaster Preparedness
+        The Philippines is in a systematic failure loop where the nation becomes trapped in an expensive cycle of reactive recovery, allowing seismic risks to accumulate faster than they are reduced (Maneja, 2026). According to Boton (2025), institutional planning fails to implement proactive risk management, disproportionately allocating billions in capital toward post-earthquake relief, debris clearing, and emergency assessment rather than investing in seismically resilient engineering and development compliance standards before tectonic events occur. This ultimately traps the Philippine economy in a costly cycle of lost productivity and compounding vulnerability.
+
+
+Disaster Risk Reduction Management Apps
+        According to Permana et. al. (n.d.), mobile applications have emerged as innovative solutions in enhancing disaster preparedness. With mobile applications offering a range of functionalities such as real-time alerts and emergency coordination tools, it plays a pivotal role in innovative disaster risk reduction management solutions. 
+
+
+Additionally, with mobile applications like iAlerto (Goh et al., 2023)  and E-LIGTAS (Lam et. al., 2025), the following have been proven to be functional, acceptable, and innovative solutions aimed to enhance disaster risk preparedness and response.
+Similar Applications
+        Similar applications to EVACUAID include iRespondPH, iAlerto, UP NOAH App, NOAH Studio, and the Lyfsaver app. iRespondPH and iAlerto have similar features, namely the ability to report disaster incidents (Goh, 2023; Montefalcon, 2021). Though similar in premise, UP NOAH App and NOAH Studio focuses on hazard mapping and the Lyfsaver app focuses on reporting information on natural disasters and hazards (Villegas, 2025), while EVACUAID focuses on integrating an evacuation route in times of disasters and hazards.
+Mobile App Optimization
+        With the expectation of mobile apps to be quick to load, optimization is essential to improving app speed. A study by Umar et al. (2024) indicates that the optimization of mobile app performance minimizes the response time of the app, thus allowing it to perform faster and enhance user experience. This optimization will be applied to EVACUAID’s source code to improve its response time.
+
+
+Synthesis of the Reviewed Literature
+With having reviewed the related literature, we can see what features were lacking or needed in disaster risk reduction apps as well as understanding how certain applications will aid in our research. Even though these literatures have provided insights on features disaster risk reduction apps need, there is insufficient information on applying mobile app optimization techniques in them.
+
+
+Gap/s Bridged by the Present Study
+Throughout these literatures, it is observed that existing DRRM apps lack the application of optimization. This study aims to bridge the gap between the application of mobile app optimization techniques in the application’s source code and the lack of optimization techniques used to further optimize DRRM apps.
+________________
+
+
+Chapter 3
+RESEARCH METHODOLOGY
+This chapter includes discussions on the research design that were employed, the procedures that were done, and the instruments and statistical treatment used in the study.
+Research Design
+This study implemented an experimental research design to assess the response times of three specific groups: iRespond (positive control), EVACUAID with the application of optimization techniques (experimental group), and EVACUAID without the application of optimization techniques (baseline control group). For the independent variable, the researchers manipulate the application of mobile app optimization techniques. To ensure a valid baseline, the unoptimized control group explicitly implements main-thread synchronous operations and eager resource initialization. This controlled mechanic simulates standard performance jank, allowing for precise measurements of user interface (UI) delays (Raturi, 2020 and Pullur, 2025). Finally, the dependent variable across all groups is the application response time, which will be measured and compared to determine the statistical differences between the three groups.
+
+
+Sources of Data
+The primary sources of data were obtained from the experiment results, which were the response times of iRespond, and EVACUAID with and without the application of optimization techniques.
+
+
+Materials and Instruments
+To conduct our experiment, we will be requiring 6 Android phones with iRespond and EVACUAID installed on the devices. A laptop will be used to install Apptim, a mobile performance testing tool that will be utilized in measuring the response times of the mobile applications by showing the duration of a specific task completed in the app. A type C cable will be used in connecting the mobile phones to the laptop.
+
+
+
+
+Data Gathering Procedure
+Five Android cellphones will be used, as recommended by Bugfed (2026), to test the response time of iRespond and EVACUAID with and without optimization. The cellphones will be factory reset to ensure no interference. The apps iRespond and EVACUAID will be installed onto the phones. The phones will be connected to the laptop one at a time using a type C cable. To accurately measure the response times of the apps, the researchers will be using Apptim on the laptop while the phones are connected to the laptop. Apptim will track the actions being performed on the cellphone (Motton, et al., 2024). 
+
+
+To evaluate client-side performance, data collection will be conducted across four isolated tasks and their start and end markers:
+1. SOS Trigger Latency;
+   1. Start Marker: Touch-down event on SOS Button.
+   2. End Marker: Visual frame render of “SOS Sent” banner.
+2. Emergency Alert Fetch Time;
+   1. Start Marker: Touch-down event on Alerts tab.
+   2. End Marker: Final render frame of the list items.
+3. Emergency Directory Load Time;
+   1. Start Marker: Touch-down event on Emergency Contacts tab.
+   2. End Marker: Final render frame of contact cards. and
+4. Map and Route Render Time.
+   1. Start Marker: Process launch / Touch on Map tab.
+   2. End Marker: Complete rendering of map tiles and route overlay.
+        Each application group: iRespond Muntinlupa, Unoptimized EVACUAID, and Optimized EVACUAID will be evaluated across five test Android devices. For each specific task, five independent trials will be conducted per device, yielding 25 recorded observations per task per application group, measured in milliseconds (ms) using the Apptim performance profiling instrument.
+        
+        To follow the assumption of independent and identically distributed (i.i.d.) sampling required for statistics such as Analysis of Variance (ANOVA), a process protocol will be enforced prior to every individual task trial. According to Kalibera and Jones (2013), repeated execution of application tasks without resetting system states introduces measurement bias due to warm-state memory caching and Just-In-Time (JIT) runtime compilation artifacts (Georges et al., 2007). To eliminate these variables and isolate true cold-start latency, the target application will be forcibly terminated before every trial via Android Debug Bridge (adb shell am force-stop) to clear active thread pools and volatile Random Access Memory (RAM). This is immediately followed by a non-persistent disk cache removal (adb shell pm trim-caches) to clear cache that will try to make the application artificially smooth. (Google Android Developers, 2024).
+
+
+The researchers will test iRespond first, followed by EVACUAID without optimization, and EVACUAID with optimization. The response times of each app will be recorded by the researchers. After testing on one phone, it will be unplugged from the type C Cable so another phone will be connected to repeat the process. Once the apps have all been tested on each phone, the data will be analyzed.
+Across 4 benchmark tasks, three application groups, five test devices, and five independent trials per device, a total of 300 data points (25 observations per task group) will be recorded. 
+
+
+Statistical Treatment of Data
+        The data that will be gathered from the response time tests of iRespond and EVACUAID will be analyzed using appropriate statistical tools. To evaluate the performance of the applications, calculations for iRespond, EVACUAID without optimization, and EVACUAID with optimization, through which baseline average times in milliseconds (ms) are established and trial consistency for each application state is measured with the Mean and Standard Deviation. 
+  
+  
+
+Where      is the mean, x is the individual recorded response times, n is the number of trials, and SD is the standard deviation.
+To identify if the data is normally distributed, the Shapiro-Wilk Normality test will be used to determine the distribution of data between iRespond, EVACUAID without optimization techniques applied, and EVACUAID with optimization techniques applied.
+  
+
+Where W is how closely the sample data match a normal distribution, x(i) is the i-th smallest number when you arrange the data in ascending order, or the i-th order statistic, x̄ is the sample mean,    is a set of constant, pre-calculated weight coefficients, and n is the number of symmetrical pairs in the data.
+To identify if there is a significant difference in response time between three groups, One-way Analysis of Variance (ANOVA) will be used to determine the difference in response time between iRespond, EVACUAID without optimization techniques applied, and EVACUAID with optimization techniques applied. 
+  
+
+Where F is the variance ratio for the overall test, MST is the mean square due to treatments/groups (between groups), MSE is the mean square due to error (within groups, residual mean square), k is the number of groups, Yij is an observation, Ti is the group total, G is the grand total of all observations, ni is the number in group i and n is the total number of observations.
+Additionally, Tukey's Honestly Significant Difference will be used if the results of One-way ANOVA indicate a statistically significant difference (p < 0.05) across application groups. This test will be executed to perform pairwise comparisons between the three experimental groups, this pinpoint group differences and control false positives. This test will be omitted if the results of One-way ANOVA yielded a non-significant difference (p > 0.05) across application groups.
+  
+
+Where T is the critical threshold difference, q is the critical value from the Studentized Range Distribution (q-distribution) based on significance level (), total number of groups being compared (k), and degrees of freedom (df), MSE is the mean square error within groups, and n is the sample size.
+________________
+
+
+Chapter 4
+PRESENTATION, ANALYSIS, AND INTERPRETATION OF DATA
+        This chapter presents the gathered data, researchers’ analysis, and interpretation of results from the experiment. The development and formation of analysis and interpretation were based on the statement of the problems enumerated in Chapter 1.
+Table 1
+<Type label here>
+<Type discussion of Table 1 here – then discuss how the result agrees or contradicts with other literature. Justify the contradiction of the experiment result with other literature>
+Table 2
+<Type label here>
+<Type discussion of Table 1 here – then discuss how the result agrees or contradicts with other literature. Justify the contradiction of the experiment result with other literature>
+Table 3
+<Type label here>
+<Type discussion of Table 1 here – then discuss how the result agrees or contradicts with other literature. Justify the contradiction of the experiment result with other literature>
+________________
+
+
+Chapter 5
+SUMMARY OF FINDINGS, CONCLUSIONS, AND RECOMMENDATIONS
+This chapter presents the summary of findings, conclusions, and recommendations of the study. Specifically, this sought to answer the following sub-problems:
+1. <Type Statement of the Problem from Chapter 1>
+2. <Type Statement of the Problem from Chapter 1>
+3. <Type Statement of the Problem from Chapter 1. Add another number if needed>
+Summary of Findings
+After the experiment, the following have been observed and measured:
+1. <Type here>
+2. <Type here>
+3. <Type here>
+Conclusions
+Based on the observations made and the quantification through statistical treatments, the researcher concludes the following:
+1. <Type here>
+2. <Type here>
+3. <Type here>
+Recommendations
+1. <Type here>
+2. <Type here>
+3. <Type here>
+________________
+
+
+REFERENCES
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+<Last Name>, <M.I.>, <Last Name, <M.I.> (<year>). <Type title here>. <Type website title here>. <Type online link here>
+________________
+
+
+APPENDICES
+Appendix A
+<Type label here and insert picture or file below>
+________________
+
+
+Appendix B
+<Type label here and insert picture or file below>
+________________
+
+
+Appendix C
+<Type label here and insert picture or file below>
+________________
+
+
+Appendix D:
+<Type label here and insert picture or file below>
+________________
+
+
+Appendix E:
+<Type label here and insert picture or file below>
+________________
+
+
+Appendix F
+<Type label here and insert picture or file below>
+________________
+
+
+Appendix G
+<Type label here and insert picture or file below>
+
+
+
+
+
+
+  
+
+
+
+[a]ples fex this

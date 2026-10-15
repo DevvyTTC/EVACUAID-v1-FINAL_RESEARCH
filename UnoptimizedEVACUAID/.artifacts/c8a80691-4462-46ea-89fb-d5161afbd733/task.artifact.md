@@ -1,0 +1,6 @@
+- `[x]` Create `ui/screens` package directory
+- `[x]` Create `HomeScreen.kt` with UI and Preview
+- `[x]` Create `FavoriteScreen.kt` with UI and Preview
+- `[x]` Create `ProfileScreen.kt` with UI and Preview
+- `[x]` Refactor `MainActivity.kt` to use the new Screen composables
+- `[x]` Verify Previews and App Navigation
