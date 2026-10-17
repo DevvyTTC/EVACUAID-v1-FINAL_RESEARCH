@@ -1,4 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Optimized EVACUAID</string>
+    <string name="app_name">EVACUAID Prototype</string>
+    <string name="nav_help">Tulong</string>
+    <string name="nav_map">Mapa</string>
+    <string name="nav_settings">Mga setting</string>
 </resources>

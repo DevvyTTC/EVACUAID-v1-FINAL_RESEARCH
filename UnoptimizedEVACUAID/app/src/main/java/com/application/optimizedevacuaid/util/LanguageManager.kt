@@ -4,6 +4,7 @@ import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
 import android.os.LocaleList
+import android.content.res.Configuration
 import androidx.core.content.edit
 import java.util.Locale
 
@@ -49,15 +50,18 @@ object LanguageManager {
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
 
-        val resources = context.resources
-        val config = resources.configuration
-        config.setLocale(locale)
-        @Suppress("DEPRECATION")
-        resources.updateConfiguration(config, resources.displayMetrics)
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val localeManager = context.getSystemService(Context.LOCALE_SERVICE) as? LocaleManager
             localeManager?.applicationLocales = LocaleList(locale)
+        } else {
+            (context as? android.app.Activity)?.recreate()
         }
+    }
+
+    fun localizedContext(context: Context): Context {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return context
+        val config = Configuration(context.resources.configuration)
+        config.setLocale(Locale.forLanguageTag(getLanguageTag(getSavedLanguage(context))))
+        return context.createConfigurationContext(config)
     }
 }

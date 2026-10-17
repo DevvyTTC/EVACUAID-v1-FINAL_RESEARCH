@@ -22,18 +22,37 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "BENCHMARK_EVENTS", "true")
+        }
         release {
+            buildConfigField("boolean", "BENCHMARK_EVENTS", "false")
             optimization {
                 enable = false
             }
+        }
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "BENCHMARK_EVENTS", "true")
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    bundle { language { enableSplit = false } }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+    defaultConfig {
+        // Shared candidate; an experimental baseline/optimized pair is not yet approved.
+        buildConfigField("String", "VARIANT_LABEL", "\"remediated\"")
+        val buildId = providers.gradleProperty("buildId").orElse("local-unversioned").get()
+        require(buildId.matches(Regex("[A-Za-z0-9._-]+")))
+        buildConfigField("String", "BUILD_ID", "\"$buildId\"")
     }
 }
 
@@ -48,8 +67,11 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.osmdroid.android)
     testImplementation(libs.junit)
+    testImplementation(libs.json.test)
+    testImplementation(libs.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

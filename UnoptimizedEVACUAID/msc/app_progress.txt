@@ -1,3 +1,6 @@
+EDITORIAL STATUS — 16 October 2026
+Historical planning/progress document. Statements below about eliminated jank, readiness, implemented optimizations or performance gains were not supported by benchmark evidence in the repository. See ../docs/HANDOFF.md and ../docs/RESEARCH_ALIGNMENT.md for current implementation and verification. Five devices and five trials are provisional, not adviser-approved. The comprehensive report historically specified six trials. Baseline construction and the primary map metric remain pending.
+
 ﻿Comprehensive Progress and Research Alignment Report: EVACUAID
 1. Executive Project Overview
 EVACUAID (EVACUation AID) is a mobile Disaster Risk Reduction (DRR) application developed at Muntinlupa Science High School. The study quantitatively evaluates the client-side performance gains achieved through source-code optimization—specifically Thread Management and Lazy Loading—versus an unoptimized code build and the existing local benchmark, iRespond Muntinlupa.
@@ -6,7 +9,7 @@ EVACUAID (EVACUation AID) is a mobile Disaster Risk Reduction (DRR) application 
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                             EVACUAID EVALUATION                             │
 ├──────────────────────┬──────────────────────────────┬───────────────────────┤
-│   Positive Control   │       Baseline Control       │  Experimental Group   │
+│   External Comparator   │       Baseline Control       │  Experimental Group   │
 │ (iRespond Muntinlupa)│   (EVACUAID Unoptimized)    │ (EVACUAID Optimized)  │
 └──────────┬───────────┴──────────────┬───────────────┴───────────┬───────────┘
            │                          │                           │
@@ -73,15 +76,15 @@ To satisfy the Independent and Identically Distributed (i.i.d.) sampling require
 
 
 Bash
-# 1. Force-stop app process to clear RAM, active threads, and JIT compilation
-adb shell am force-stop com.mshs.evacuaid
+# 1. Terminate the target process; persisted compilation and disk state remain.
+adb shell am force-stop com.application.unoptimizedevacuaid
 
 
-# 2. Trim non-persistent disk caches
-adb shell pm trim-caches 1000M
+# 2. Record cache and compilation conditions; do not indiscriminately trim system caches.
+# Removed: pm trim-caches is system-wide and does not guarantee a target-app reset.
 
 
-This procedure aligns with Google's Android Jetpack Macrobenchmark Guidelines, ensuring every trial records cold-start execution latency.
+Force-stop alone does not establish a fully reset runtime or independent trials. Process startup and UI task response require separate endpoints and recorded compilation/cache conditions.
 
 
 Benchmarking Execution Strategy
@@ -103,7 +106,7 @@ Benchmarking Execution Strategy
                p < 0.05 (Significant)            p ≥ 0.05 (Not Significant)
                        │                                 │
                        ▼                                 ▼
-              TUKEY'S HSD POST-HOC              ACCEPT NULL HYPOTHESIS (H₀)
+              TUKEY'S HSD POST-HOC              FAIL TO REJECT NULL HYPOTHESIS (H₀)
        • Unoptimized vs. Optimized EVACUAID     • Skip Post-Hoc Analysis
        • Optimized EVACUAID vs. iRespond        • Discuss hardware masking in Ch. 5
 
@@ -112,7 +115,7 @@ Statistical Pipeline Map
    1. Descriptive Statistics: Mean ($\bar{X}$) and Standard Deviation ($\text{SD}$) establish average execution speeds and trial consistency across the 3 groups.
    2.    3. One-Way ANOVA ($\alpha = 0.05$): Evaluates if overall response times differ significantly across iRespond, EVACUAID Unoptimized, and EVACUAID Optimized.
    4.    5. Tukey’s HSD Post-Hoc Test: If ANOVA yields $p < 0.05$, Tukey's HSD isolates pairwise comparisons—specifically measuring the exact performance gain of EVACUAID Optimized vs. Unoptimized and EVACUAID Optimized vs. iRespond using the existing dataset without needing additional experiments.
-   6.    7. Contingency Strategy ($p \ge 0.05$): If ANOVA yields a non-significant result, $H_0$ is accepted, Post-Hoc is skipped, and Chapter 5 will document hardware masking effects on modern Android processors and recommend testing on lower-tier hardware.
+   6.    7. Contingency Strategy ($p \ge 0.05$): If ANOVA yields a non-significant result, $H_0$ is not rejected, Post-Hoc is skipped, and Chapter 5 should report the uncertainty and limitations; hardware masking must not be asserted as the cause without evidence.
    8. 6. Current Project Status & Actionable Next Steps
 The application is currently compiled in its Optimized Configuration. The remaining action items for data collection and thesis writing are structured as follows:
 

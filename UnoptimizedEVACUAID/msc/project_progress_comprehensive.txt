@@ -1,3 +1,6 @@
+EDITORIAL STATUS — 16 October 2026
+Historical planning/progress document. Statements below about eliminated jank, readiness, implemented optimizations or performance gains were not supported by benchmark evidence in the repository. See ../docs/HANDOFF.md and ../docs/RESEARCH_ALIGNMENT.md for current implementation and verification. Five devices and five trials are provisional, not adviser-approved. The comprehensive report historically specified six trials. Baseline construction and the primary map metric remain pending.
+
 EVACUAID (EVACUation AID) - COMPREHENSIVE PROJECT PROGRESS REPORT
 Date: 2026-09-21
 
