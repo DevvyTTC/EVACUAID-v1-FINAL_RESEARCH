@@ -14,10 +14,13 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import com.application.optimizedevacuaid.BuildConfig
 import com.application.optimizedevacuaid.core.TaskTimer
+import com.application.optimizedevacuaid.core.TaskContext
+import com.application.optimizedevacuaid.core.TaskMeasurement
 import org.json.JSONObject
 
 /** Diagnostic builds only. Logging ends AFTER the measured timestamp is captured. */
-class TaskEvents {
+class TaskEvents(private val defaultContext: TaskContext = TaskContext(),
+                 private val onMeasurement: (TaskMeasurement) -> Unit = {}) {
     private val names = mutableMapOf<Int, String>()
     private val timer = TaskTimer(SystemClock::elapsedRealtimeNanos) { m ->
         names.remove(m.id)?.let { Trace.endAsyncSection(it, m.id) }
@@ -25,11 +28,16 @@ class TaskEvents {
             .put("start_ns", m.startNanos).put("end_ns", m.endNanos).put("elapsed_ms", m.elapsedMillis)
             .put("status", m.status).put("endpoint", m.endpoint)
             .put("application_id", BuildConfig.APPLICATION_ID).put("build_id", BuildConfig.BUILD_ID)
-            .put("variant", BuildConfig.VARIANT_LABEL).put("fixture", "evacuaid-simulation-v1").toString())
+            .put("variant", BuildConfig.VARIANT_LABEL)
+            .put("contract_version", m.context.contractVersion).put("scenario", m.context.scenario)
+            .put("data_source", m.context.dataSource).put("data_version", m.context.dataVersion)
+            .put("input_boundary", m.context.inputBoundary).put("trigger", m.context.trigger)
+            .put("attempt_id", m.context.attemptId).toString())
+        onMeasurement(m)
     }
-    @Synchronized fun begin(task: String): Int {
+    @Synchronized fun begin(task: String, context: TaskContext = defaultContext): Int {
         if (!BuildConfig.BENCHMARK_EVENTS) return 0
-        val token = timer.begin(task)
+        val token = timer.begin(task, context)
         val name = "evacuaid.$task"
         names[token] = name
         Trace.beginAsyncSection(name, token)

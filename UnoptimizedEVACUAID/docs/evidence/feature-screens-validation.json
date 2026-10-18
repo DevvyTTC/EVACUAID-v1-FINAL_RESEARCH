@@ -1,0 +1,305 @@
+{
+  "date_local": "2026-10-18",
+  "timezone": "Asia/Manila",
+  "repository": "mikumikudayoo/test",
+  "publication": "local uncommitted branch only; no commit/push/PR/issue/deployment/shutdown",
+  "source_identity": {
+    "base_sha": "058149c12359b40ec2e082cf8385d0166d20d81d",
+    "branch": "codex/evacuaid-feature-screens",
+    "source_digest": "dafab50d4ca72c76d4f2609729a651cadb05b2ef34ac4f0e861716c0f2512d5f",
+    "build_id": "058149c-feature-dafab50d4ca7",
+    "scope": "app sources/resources/tests, collector and build inputs; documentation/evidence excluded to avoid self-referential hashes",
+    "manifest": {
+      "app/build.gradle.kts": "24c962a94d26d4a771cf3b00e7be4e71667f338f600160888e1f32a2eb2fe7a4",
+      "app/src/androidTest/java/com/application/optimizedevacuaid/ExampleInstrumentedTest.kt": "fd49f5019c0c8046edf14870b448227090be5ffbfd942791da5c199c8e9d3e01",
+      "app/src/androidTest/java/com/application/optimizedevacuaid/FeatureNavigationTest.kt": "917d02d228d82c271d5976490d8320f154bfcc91204fe65d7d8d74b9cf2a9611",
+      "app/src/androidTest/java/com/application/optimizedevacuaid/MainActivityLifecycleTest.kt": "b0ce9df410a934cd64571536cc07e68abbfc32ae700bc9d5b04897473d968262",
+      "app/src/androidTest/java/com/application/optimizedevacuaid/PrototypeUiTest.kt": "cced32a81cc8ef8b50f6811252e7462a59b38d611cbb5d310f6d332a8e61c205",
+      "app/src/benchmark/AndroidManifest.xml": "a6773b45b771164732cfe183a132e04deec3b9e18829d6f7a12440dace0c0a10",
+      "app/src/benchmark/java/com/application/optimizedevacuaid/BenchmarkActivity.kt": "7c9480798fcf7ece18bef38e9e903925fe5766e6a527ee2bd371966ace021254",
+      "app/src/main/AndroidManifest.xml": "ece785374a3f0e399bbde35d286556eb45c6ee57523b306f3e1c07bacb6891f3",
+      "app/src/main/java/com/application/optimizedevacuaid/benchmark/TaskEvents.kt": "0f9501d31d922d39036ba66359bfd9c234346147ede93f03839063f4fe351c04",
+      "app/src/main/java/com/application/optimizedevacuaid/core/FeatureData.kt": "0d6d3bcd35ec228e6ad226621e5f34cf9ae681c0a05dffcf8e1f193541ea9560",
+      "app/src/main/java/com/application/optimizedevacuaid/core/FeatureRequest.kt": "2d966f5e8709011b3e5693d2a34171ec4fa0172a91f926e8994045a9194cae39",
+      "app/src/main/java/com/application/optimizedevacuaid/core/LocationPolicy.kt": "da3fc8a8810a63f31e04f24e9d79d74bd8cc47cf8814cf7107f781d93ddac6df",
+      "app/src/main/java/com/application/optimizedevacuaid/core/Routing.kt": "6d2e201bf43f64e1c495cfcae1c10138f8340f7736dafc29636ee10662ae9771",
+      "app/src/main/java/com/application/optimizedevacuaid/core/TaskFixtures.kt": "e0c206b9f55188b6e1c0d900552113879926c473b7d2a9589600a64d7fa961c0",
+      "app/src/main/java/com/application/optimizedevacuaid/core/TaskTimer.kt": "7c7ad4f52e854dcea54242f9aab38362ce5a1b0bc0b92bb61e220f65e7035b2e",
+      "app/src/main/java/com/application/optimizedevacuaid/data/EvacuationCenters.kt": "e3e0a39c931dbc7a77602975364498b8bf47840aa0879fb198b376a5d07f2420",
+      "app/src/main/java/com/application/optimizedevacuaid/data/FixtureFeatureSources.kt": "c72caf9cc470565dc484b23de4b0a41360921627625a759d02bcde5772615bc8",
+      "app/src/main/java/com/application/optimizedevacuaid/location/LocationTracking.kt": "012616ff23cca64d3bff9b143d7c40821d6c479a7966cab1ca456f58cced8007",
+      "app/src/main/java/com/application/optimizedevacuaid/MainActivity.kt": "20754e4b9a12fe22ec65550d9cdd57733a0e56fd17d838fd009dd465dc08268a",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/screens/AlertsScreen.kt": "e5c4ae1e8d70f78d37e584ef9e01cc9e8d7df8c649f31fbd6417ee711d946082",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/screens/ContactsScreen.kt": "55f88437ce5d727359cbb1227a2bd4299b0228a1a1d9788f65e2f94713dc4499",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/screens/FeatureScreenContent.kt": "7b6039500ee40f09ae858407e3badda2b79db10a338227472ee99ff7ec490629",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/screens/HelpScreen.kt": "fab828f22c628d10992d57ce4e9d323d3d50308b93dedd4c5a0b2223fc52db20",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/screens/MapScreen.kt": "ae2fb07dc6301d9ad11afed05207b3963e9441e7f12c7018bf63393529b9f163",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/screens/ServicesNavigation.kt": "79b24c4bbba0b4c29e751884f13502df0ea503a7824ee8b725fb2c9d30b6814d",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/screens/SettingsScreen.kt": "5ac57976c528c99d693a46986c0d3f03dfcdf5637cc6f775fa7367a1b9505d5a",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/screens/SosScreen.kt": "462842082e5185e3cf28baae21207797f7ece341947d524837b073a6ec80dda8",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/theme/Color.kt": "7809010bc965fb19c567c757d1b8f68037909ab738de2ba47207abac961dabb1",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/theme/Theme.kt": "6ccd52c9858574f264daf79cae7bcbf3a0b62ee33a316da8b5d7b370c194d057",
+      "app/src/main/java/com/application/optimizedevacuaid/ui/theme/Type.kt": "1f4d1e51aa28c06cf2e8a8c1ae12dc0c775de308e0e124c5c67616fc6cdc670e",
+      "app/src/main/java/com/application/optimizedevacuaid/util/CacheManager.kt": "21eb9f87d65580b7f465c618fd10482ab0e256ddd4de6a7962ed827ead08342d",
+      "app/src/main/java/com/application/optimizedevacuaid/util/LanguageManager.kt": "a66b29dfa90e6b188ce3451ab6c99268ea61e4074101e4f1c6b069237ace5afc",
+      "app/src/main/java/com/application/optimizedevacuaid/util/ThemeManager.kt": "786f16d4d69977f1e3741e2422568cc649a6c77df3d8be50270bcaaf4f2b9f14",
+      "app/src/main/keepRules/rules.keep": "9e920813dbf36db3bdcc279837aac74db4c80647585a84d3e3f0c23d700105f2",
+      "app/src/main/res/drawable/ic_favorite.xml": "b671f6de68d7a809c2d713f6eb5116609328d2e8ae5a88d3eec0738a716d65e8",
+      "app/src/main/res/drawable/ic_help.xml": "2ef960b970a64a43253f06a75b29911ef5303b1679d8eeddadc8a7e3f98cff33",
+      "app/src/main/res/drawable/ic_launcher_background.xml": "38381d0d0a64770d992c98e5b5e492555690af40e2fc6ee59e5a1c2a7c0fdcde",
+      "app/src/main/res/drawable/ic_launcher_foreground.xml": "6e3c1bb64d9bec079cf0030d867c58b064d2fb19ca6c5a691543c43134f64a2a",
+      "app/src/main/res/drawable/ic_map.xml": "1dd72f3d804e84d80e1b99c8ae6484875a448a0ba08df4cc323b0c703e855c2d",
+      "app/src/main/res/drawable/ic_settings.xml": "8cab59d329fc135a7c350c15585e196577770a592acaa60d2fc34485383ef544",
+      "app/src/main/res/mipmap-anydpi/ic_launcher.xml": "e7c073fbec1a51a73f678b266a1cb207aa6468e3ea1504d24f43591f31d2b7c5",
+      "app/src/main/res/mipmap-anydpi/ic_launcher_round.xml": "e7c073fbec1a51a73f678b266a1cb207aa6468e3ea1504d24f43591f31d2b7c5",
+      "app/src/main/res/mipmap-hdpi/ic_launcher.webp": "dd00996198640ed28fbc09cdcd7a3807cf8707f3eb255b659634da3ca6a6ff01",
+      "app/src/main/res/mipmap-hdpi/ic_launcher_round.webp": "1ed73f5341a69d3b41c7e02e126803f50cc8c3284adf4bbb737f0c93577aef07",
+      "app/src/main/res/mipmap-mdpi/ic_launcher.webp": "846219e6f72fe9a6c104ca8919cbee36a101e7d2ff8da9da67b689a5888f060d",
+      "app/src/main/res/mipmap-mdpi/ic_launcher_round.webp": "4e2c58b91de01130e6479e00cbbaaf6e77cd961dd2c8e303cf13cd077fa92632",
+      "app/src/main/res/mipmap-xhdpi/ic_launcher.webp": "398340dad816fc9a6338cb151a8cf1e45b926f9bfb70628b24c4bd2523cc94d4",
+      "app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp": "91b490aef86574901137f0a252272e1f1add99c1ad709e0696ed68929b88d261",
+      "app/src/main/res/mipmap-xxhdpi/ic_launcher.webp": "58ae87fa0c5b5d1562d27fd648d2c061553fe20e3ed570bde588162d01ea7a27",
+      "app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp": "3009fad079f5772f30ecd767f98924367fbe0f81c30048d672d4fda2d5ca7d12",
+      "app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp": "f98fef5bc3bfe5b65692c40ad1cbae2bec4faf9f1b249c397626740db71b62d8",
+      "app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp": "5faf033745c8c882c43bb1b372d4e4a5890caec63d9892a2e756c954108b85dc",
+      "app/src/main/res/values/colors.xml": "e85037e9480e61209c34438598f52f18901cc4902489f0433094236e568e178d",
+      "app/src/main/res/values/strings.xml": "77082dc06ad0617b9f682a6ac121d7b7ada6e722776565310e9f05a1c39d61c7",
+      "app/src/main/res/values/themes.xml": "846d92dc867ca2d6257bcdda19646850d3bd0745292865c7cabf9ce0a44f8026",
+      "app/src/main/res/values-fil/strings.xml": "71a2704c7232d0743c5b3a12fc51882fba84ee0d76dd6c00aee06f3000ff4dff",
+      "app/src/main/res/values-ja/strings.xml": "09ac7842a563b74f335b682fb2429820b7bef0388348501970022945a1867292",
+      "app/src/main/res/values-zh/strings.xml": "30dd3a9bb7a775e81d9645fd7519c7b4f169189bf2a6fe55ab99e5f407957e0f",
+      "app/src/main/res/xml/backup_rules.xml": "facaaef2162be6dd86544a819278042729ed481c38933a410651b81424da7ea7",
+      "app/src/main/res/xml/data_extraction_rules.xml": "940f48fb2ba4d9ec5a55671126796fefa71661c0a5d7b434dc1e9be23da41690",
+      "app/src/test/java/com/application/optimizedevacuaid/BenchmarkTaskTest.kt": "ef26e796ab0b1e28d8a5c80745f0d8dba67745abcebefc956a60f9dae42911ba",
+      "app/src/test/java/com/application/optimizedevacuaid/ExampleUnitTest.kt": "88ca42bede3351618048646ba4e12257dfadb970fb1f7ef406b0192e5b663dac",
+      "app/src/test/java/com/application/optimizedevacuaid/FeatureRequestTest.kt": "e0ee08f300b00a30afde6bfdeac6a543f13ce1e2a6a8cb2c1a7ce4519268f6ce",
+      "app/src/test/java/com/application/optimizedevacuaid/FeatureSourcesTest.kt": "f470886a65dbd626b8413dff9a5d5e764cb6d678c1711093a33bee02d37e9cf5",
+      "app/src/test/java/com/application/optimizedevacuaid/LocationPolicyTest.kt": "57331ca89258f1a10a7a727b49a6fdf80ba490a1e59cf71b199d8e93ebd1604f",
+      "app/src/test/java/com/application/optimizedevacuaid/RoutingTest.kt": "8bc798b4fe55b599dc4c56fa9cf372bccd3b924ab5686d138584f374de696bbd",
+      "benchmarks/config.json": "7f4a3c4200efd30726d48cd1799ffb50b2b102f8bb15407fcab6aba9fc360f6b",
+      "benchmarks/perfetto.cfg": "ad1f3c67becc1fa8f4263af2bccb7e77f87a38fb5a4a4dd9c30c7b42845a4ac3",
+      "benchmarks/run.py": "d86efe176968dc9b4ee5116a1fc30847158a07a5194a0a8a184592adf598a4d9",
+      "benchmarks/test_runner.py": "918433dfc787b30e029f2525cfe6d3f02160dcb242853ed426c577ec8535abf7",
+      "build.gradle.kts": "e880745ee2746267059b8859c6028182f90c495d4b4b5cdfcf8acda9b23b4d5b",
+      "gradle/libs.versions.toml": "917d3e1cdeb5206d7b22d5d8585c63e8e5e9ba0b65af5a9968d4d1739cea6dee",
+      "gradle/wrapper/gradle-wrapper.properties": "233bf03e20242286d8d00dffe2a6f64cec561211a601ab12273302e1fef9b24b",
+      "gradle.properties": "bb09346b8c1e920223864ade57029bd6e44a95b6c84539974f053b9da9119285",
+      "settings.gradle.kts": "f198c7ed724d71235fde8b8ef199021e4ea28f297ce9db5de0d3068a78f1f22f"
+    }
+  },
+  "baseline": {
+    "start_sha": "058149c12359b40ec2e082cf8385d0166d20d81d",
+    "suites": [
+      {
+        "name": "com.application.optimizedevacuaid.BenchmarkTaskTest",
+        "tests": "4",
+        "skipped": "0",
+        "failures": "0",
+        "errors": "0",
+        "timestamp": "2026-10-18T08:20:00.404Z",
+        "hostname": "DESKTOP-I00C48A",
+        "time": "0.047"
+      },
+      {
+        "name": "com.application.optimizedevacuaid.ExampleUnitTest",
+        "tests": "1",
+        "skipped": "0",
+        "failures": "0",
+        "errors": "0",
+        "timestamp": "2026-10-18T08:20:00.453Z",
+        "hostname": "DESKTOP-I00C48A",
+        "time": "0.001"
+      },
+      {
+        "name": "com.application.optimizedevacuaid.LocationPolicyTest",
+        "tests": "8",
+        "skipped": "0",
+        "failures": "0",
+        "errors": "0",
+        "timestamp": "2026-10-18T08:20:00.457Z",
+        "hostname": "DESKTOP-I00C48A",
+        "time": "0.007"
+      },
+      {
+        "name": "com.application.optimizedevacuaid.RoutingTest",
+        "tests": "11",
+        "skipped": "0",
+        "failures": "0",
+        "errors": "0",
+        "timestamp": "2026-10-18T08:20:00.467Z",
+        "hostname": "DESKTOP-I00C48A",
+        "time": "0.197"
+      }
+    ],
+    "lint": {
+      "debug": {
+        "format": "6",
+        "by": "lint 9.3.2",
+        "issues": 8
+      },
+      "benchmark": {
+        "format": "6",
+        "by": "lint 9.3.2",
+        "issues": 8
+      }
+    },
+    "python_tests": 5,
+    "build_result": "BUILD SUCCESSFUL in 1m 48s; 136 executed tasks",
+    "source_edits_during_build": false
+  },
+  "checks_passed": [
+    "testDebugUnitTest",
+    "assembleDebug",
+    "assembleBenchmark",
+    "assembleDebugAndroidTest",
+    "lintDebug",
+    "lintBenchmark"
+  ],
+  "final_gradle_command": "gradlew.bat testDebugUnitTest assembleDebug assembleBenchmark assembleDebugAndroidTest lintDebug lintBenchmark -PbuildId=058149c-feature-dafab50d4ca7 --offline --no-configuration-cache --no-daemon \"-Pkotlin.compiler.execution.strategy=in-process\" --console=plain",
+  "environment": {
+    "GRADLE_USER_HOME": "D:\\devstuff\\test\\UnoptimizedEVACUAID\\.gradle-user",
+    "ANDROID_HOME": "D:\\devstuff\\test\\UnoptimizedEVACUAID\\.tools\\android-sdk",
+    "ANDROID_USER_HOME": "D:\\devstuff\\test\\UnoptimizedEVACUAID\\.tools\\android-user",
+    "daemon_jdk": 21
+  },
+  "final_build_result": "BUILD SUCCESSFUL in 1m 24s; 136 actionable tasks (37 executed, 99 up-to-date)",
+  "unit_suites": [
+    {
+      "name": "com.application.optimizedevacuaid.BenchmarkTaskTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp_utc": "2026-10-18T08:36:45.945Z"
+    },
+    {
+      "name": "com.application.optimizedevacuaid.ExampleUnitTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp_utc": "2026-10-18T08:36:45.997Z"
+    },
+    {
+      "name": "com.application.optimizedevacuaid.FeatureRequestTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp_utc": "2026-10-18T08:36:46Z"
+    },
+    {
+      "name": "com.application.optimizedevacuaid.FeatureSourcesTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp_utc": "2026-10-18T08:36:46.141Z"
+    },
+    {
+      "name": "com.application.optimizedevacuaid.LocationPolicyTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp_utc": "2026-10-18T08:36:46.174Z"
+    },
+    {
+      "name": "com.application.optimizedevacuaid.RoutingTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp_utc": "2026-10-18T08:36:46.188Z"
+    }
+  ],
+  "python_tests": {
+    "command": "python -B -m unittest discover -s benchmarks -v",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "kind": "host tests with mocked ADB; no device dataset"
+  },
+  "lint": {
+    "debug": {
+      "errors": 0,
+      "warnings": 17,
+      "warning_ids": [
+        "AndroidGradlePluginVersion",
+        "GradleDependency",
+        "ModifierParameter",
+        "NewerVersionAvailable",
+        "RedundantLabel",
+        "UnusedResources",
+        "VectorRaster"
+      ]
+    },
+    "benchmark": {
+      "errors": 0,
+      "warnings": 15,
+      "warning_ids": [
+        "AndroidGradlePluginVersion",
+        "GradleDependency",
+        "ModifierParameter",
+        "NewerVersionAvailable",
+        "RedundantLabel",
+        "UnusedResources",
+        "VectorRaster"
+      ]
+    }
+  },
+  "apks": {
+    "debug": {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "sha256": "f02a39b583bf62d9c48e8f127d2b17510ffae3aabd72202aa02bb2555fbd8c85",
+      "bytes": 32343127
+    },
+    "benchmark": {
+      "path": "app/build/outputs/apk/benchmark/app-benchmark.apk",
+      "sha256": "bed50343632b2e05786bf6a09adaa9158f91e5f9047826871a2f8b3abd6e7b20",
+      "bytes": 24640284
+    },
+    "instrumentation": {
+      "path": "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+      "sha256": "46021534291863a9e72b0fb1a744824c7d450e461e3987956efcd024569e6dec",
+      "bytes": 2517677
+    }
+  },
+  "instrumentation": {
+    "compiled_test_count": 16,
+    "executed": false,
+    "adb_output": "List of devices attached",
+    "blocker": "No connected authorized phone or running emulator; availability task result recorded below",
+    "availability_task": "connectedDebugAndroidTest: failed with com.android.builder.testing.api.DeviceException: No connected devices!; zero device tests executed"
+  },
+  "manuscript_pdf_sha256": "42fe134a4f8b2ed4786777a2fea47ab4dc02d6aef0982b216f41ef4cb7b0d601",
+  "tracked_manuscript_sha256": "91cd51982958ccc4869f15918be6039c664495dd39774e536ac04280a66769fc",
+  "historical_validation_sha256": "a776c713da295297993136cc1a1ad9a919a4610d62911256ae297c5e49cb3167",
+  "missing_sources": [
+    "two flowcharts (filenames unavailable)",
+    "tester feedback (filename unavailable)"
+  ],
+  "resolved_check_failures": [
+    "Restricted initial Gradle daemon stalled before compilation; authorized daemon succeeded",
+    "Unquoted PowerShell compiler property was parsed as a task; quoted property succeeded",
+    "First post-edit offline validation lacked navigation-transitive ui-test-junit4 1.11.2; online resolution succeeded",
+    "New resource translations initially missing; added in existing locale files and lint passed"
+  ],
+  "performance_measurements_collected": false,
+  "formal_protocol_approved": false,
+  "experimental_pair_created": false,
+  "backend_implemented": false,
+  "manual_checks_pending": [
+    "Actual navigation/back/gesture and configuration restoration",
+    "Hardware frame-commit to content alignment; no physical display claim",
+    "Small-screen/font-scale and translation review",
+    "No real provider/network activity during controlled scenarios on device",
+    "Map/permission/lifecycle regression on phone",
+    "Apptim event/export integration and overhead validation"
+  ],
+  "evidence_log_sha256": {
+    ".tools/feature-baseline-build2.log": "50326aa07807ae2c5adb440cabeac48f01073b8aa396c138e029b9d0be68aa55",
+    ".tools/feature-validation4.log": "63975a6266e486879ddd91728aa8a0565e31c32f2c6e09ee8baee1a8c6afdf35",
+    ".tools/feature-device-check.log": "2f4de7afa013a81a886ad33a1b1505df2ea59550482ec12d74cfdd16c7996662"
+  }
+}

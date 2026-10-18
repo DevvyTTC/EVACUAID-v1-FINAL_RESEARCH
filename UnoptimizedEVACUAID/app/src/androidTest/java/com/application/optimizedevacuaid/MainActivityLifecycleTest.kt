@@ -28,7 +28,7 @@ class MainActivityLifecycleTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Help").performClick()
-        compose.onNodeWithText("Simulate SOS").assertIsDisplayed()
+        compose.onNodeWithText("SOS simulation").assertIsDisplayed()
         compose.onNodeWithText("Map").performClick()
         compose.onNodeWithText("Choose a prototype center").assertIsDisplayed()
         // Registration ownership is unit-tested; this test verifies actual lifecycle

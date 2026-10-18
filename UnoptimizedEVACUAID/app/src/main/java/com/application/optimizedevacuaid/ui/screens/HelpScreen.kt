@@ -1,67 +1,38 @@
 package com.application.optimizedevacuaid.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.application.optimizedevacuaid.benchmark.TaskEvents
-import com.application.optimizedevacuaid.benchmark.taskTouch
-import com.application.optimizedevacuaid.core.TaskFixtures
-import java.util.concurrent.atomic.AtomicBoolean
+import com.application.optimizedevacuaid.R
+import com.application.optimizedevacuaid.core.FeatureTask
 
+/** Navigation only. Sources are read by the selected feature, never by this menu. */
 @Composable
-fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null) {
-    var task by remember { mutableStateOf<String?>(null) }
-    var token by remember { mutableIntStateOf(0) }
-    var pendingToken by remember { mutableIntStateOf(0) }
-    val drawScheduled = remember(token) { AtomicBoolean(false) }
-    val view = LocalView.current
-    fun start(name: String) {
-        if (pendingToken != 0) events?.finish(pendingToken, "cancelled", "superseded")
-        pendingToken = events?.begin(name) ?: 0
-    }
-    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Services", style = MaterialTheme.typography.headlineSmall)
-        Text("Research simulation — no messages, calls or emergency alerts are sent.")
-        listOf("sos" to "Simulate SOS", "alerts" to "Test alerts", "contacts" to "Test contacts").forEach { (id, title) ->
-            Button(onClick = {
-                if (pendingToken == 0) start("${id}_activation")
-                token = pendingToken
-                pendingToken = 0
-                task = id
-            }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "task_$id" }
-                .taskTouch { start(id) }) { Text(title) }
+fun HelpScreen(onOpen: (FeatureTask) -> Unit, modifier: Modifier = Modifier,
+               onReference: (HelpSection) -> Unit = {}) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.services_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.services_scope))
+        FeatureTask.entries.forEach { task ->
+            val title = when (task) {
+                FeatureTask.SOS -> R.string.sos_title
+                FeatureTask.ALERTS -> R.string.alerts_title
+                FeatureTask.CONTACTS -> R.string.contacts_title
+            }
+            Button(onClick = { onOpen(task) }, modifier = Modifier.fillMaxWidth()
+                .testTag(if (task == FeatureTask.SOS) "open_sos" else "task_${task.id}")) { Text(stringResource(title)) }
         }
-        val currentTask = task
-        if (currentTask != null) {
-            val entries = remember(currentTask) { when (currentTask) {
-                "alerts" -> TaskFixtures.alerts()
-                "contacts" -> TaskFixtures.contacts()
-                else -> emptyList()
-            } }
-            // Endpoint: first committed frame of the visible result viewport. Offscreen items
-            // in a lazy list are deliberately NOT described as fully rendered.
-            val resultModifier = Modifier.fillMaxWidth().weight(1f).drawWithContent {
-                drawContent()
-                if (drawScheduled.compareAndSet(false, true)) {
-                    events?.afterDraw(view, token, endpoint = "result_viewport_frame_commit")
-                }
-            }.semantics { contentDescription = "result_$currentTask" }
-            if (currentTask == "sos") Box(resultModifier) { Text(TaskFixtures.SOS_MESSAGE) }
-            else LazyColumn(resultModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(entries, key = { it.id }) { entry ->
-                    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
-                        Text(entry.title, style = MaterialTheme.typography.titleMedium)
-                        Text(entry.detail)
-                    } }
-                }
+        HorizontalDivider()
+        Text(stringResource(R.string.reference_title), style = MaterialTheme.typography.titleLarge)
+        HelpSection.entries.forEach { section ->
+            OutlinedButton(onClick = { onReference(section) }, modifier = Modifier.fillMaxWidth().testTag("open_${section.route}")) {
+                Text(stringResource(section.title))
             }
         }
     }

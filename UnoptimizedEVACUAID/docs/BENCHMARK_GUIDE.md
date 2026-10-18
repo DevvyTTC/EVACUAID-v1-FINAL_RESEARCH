@@ -44,7 +44,7 @@ Main ID: `com.application.unoptimizedevacuaid`; activity class/namespace:
 Installing a differently signed APK over an existing app can fail; do not uninstall
 or erase user data to bypass that without the owner's approval.
 
-## Implemented tasks and exact diagnostic boundaries
+## Implemented tasks and exact diagnostic boundaries (v2)
 
 All timers use Android elapsed realtime nanoseconds; log writing occurs after
 the end timestamp. `Trace.beginAsyncSection/endAsyncSection` provide matching
@@ -54,21 +54,34 @@ unsupported status. Callbacks and trace integration still need device verificati
 
 | Task | Start | End | Included / excluded |
 |---|---|---|---|
-| SOS simulation | Pointer-down observed by task button | First committed frame containing local simulation result | Gesture time + client UI; no dispatch, SMS, server or acknowledgment |
-| Alerts | Pointer-down on Test alerts | First committed result viewport frame | Fixed v1 local entries; no network; offscreen lazy rows not counted as rendered |
-| Contacts | Pointer-down on Test contacts | First committed result viewport frame | Fixed v1 non-callable test contacts; no calls |
+| SOS simulation | Activation callback on explicit Simulate SOS button, after opening the SOS screen | Frame commitment after local result text draws | UUID/request construction + local source call + state/UI; no dispatch/server; screen opening excluded |
+| Alerts | Accepted activation callback on Help's Test alerts destination button | Frame commitment after the first designated populated card draws | Navigation + on-demand fixed list construction/mapping + UI; no network/parsing; offscreen rows excluded |
+| Contacts | Accepted activation callback on Help's Emergency contacts destination button | Frame commitment after first designated contact card draws | Same path with non-callable test contacts; no calls |
 | Map readiness | Pointer-down on diagnostic button | First MapView draw's committed frame | Map UI construction; tiles/GPS/routes excluded |
 | Route overlay | Pointer-down on diagnostic button on an already initialized map | First committed MapView frame after synthetic fixture polyline is installed/drawn | Geometry-to-overlay client work; no map tiles/network/location |
 | Map failure | Pointer-down on diagnostic button | First committed frame of explicitly unavailable fixture state | No invented route geometry |
 | Live routing (opt-in) | Pointer-down on Run live_routing | Route source finishes validated parse or reports unavailable | Both provider attempts, HTTP and parsing; not client-only latency |
 | Live overlay (extra diagnostic) | Immediately after live request completion | First committed frame after returned road geometry/failure update | Separate `live_route_overlay` event; never merged into fixture metric |
 
-Touch-down is the app's pointer observer time, not a hardware input interrupt.
-Keyboard/accessibility activation is labeled with `_activation` in Services and
-must not be pooled with pointer-down trials. Button gesture cancellation produces
-no successful completion; it is retained as cancellation/timeout. App events also
-record cancellation at disposal. A killed process can leave no event; the host
-collector retains a timeout/error row.
+Feature v2 uses `onClick` callback handling time for pointer, keyboard and
+accessibility activation, labeled `activation_callback_elapsed_realtime_ns`.
+It does not capture hardware input timestamps or touch-down/gesture duration.
+The start sample is taken by `TaskTimer.begin` inside the accepted callback,
+after its eligibility/context preparation and before navigation/source work;
+it is not a measurement of the first instruction of the callback itself.
+An abandoned gesture before activation starts no app attempt. A committed action
+starts a token; navigation/background cancel it, and disposal/recomposition/old
+callbacks cannot complete a newer token. Restored destinations may reload through
+the same source but receive no restored timing token. SOS opening is unmeasured
+setup, not an implicit submission. Duplicate submissions while loading are rejected.
+A killed process can leave no event; the collector retains a timeout/error row.
+
+Map probes retain the earlier pointer-observer boundary (not hardware input).
+The v2 envelope records their actual input/source metadata. Their metrics remain
+separate from the paper's combined endpoint. Empty/error/source-cancelled feature
+states have their own status and content-frame endpoint; they are not populated
+viewport successes. Backend-unavailable and future test-server acknowledgment
+are distinct SOS result values; fixtures only return local completion.
 
 Ordinary map-tab activation emits `map_readiness_activation`, a different start
 boundary from the diagnostic pointer event. Initial app startup is **not** measured
@@ -89,6 +102,16 @@ require an explicit physical serial and do not silently invent devices. Default
 six diagnostic cases include separate map readiness, overlay and failure probes;
 they are not six newly approved research outcomes. There is one current candidate.
 
+The app and benchmark use the same app bar/top-level navigation layout,
+`ServicesNavigation`, screens and request holders. The feature harness starts on
+Help and constructs no MapView while a feature is active. Its optional Map tab
+is configured as a synthetic drawing with tiles/GPS/routes disabled; normal app
+demonstrations retain live routing. No feature scenario requests reverse geocoding
+or backend work. Map configuration runs as untimed setup; datasets are not preloaded.
+Sources are injected; `TaskFixtures` supplies versioned external input through
+adapters, with list construction/mapping after activation. There is no file parse
+or network fetch in local mode and no artificial sleep/workload inflation.
+
 ```powershell
 adb devices -l
 python benchmarks\run.py plan --device DEVICE_SERIAL
@@ -102,6 +125,27 @@ including missing-device, setup-error, timeout, unavailable, cancellation, misma
 variant and ambiguous-event cases. No host polling duration is substituted for app
 latency. UIAutomator locates buttons by accessibility description, not fixed screen
 coordinates. Test scripts have passed host tests; their real-device execution is pending.
+
+Feature controls expose test tags as UIAutomator resource IDs, while their visible
+resource strings supply accessible labels. Legacy map probes still expose their
+existing content descriptions. For SOS the collector taps `open_sos` as setup,
+then `task_sos`; alerts/contacts activate their Help destination directly.
+
+`evacuaid-diagnostics-v2` replaces the old feature event semantics and CSV schema.
+Do not pool/relabel historical v1 inline pointer timings. Each event now includes
+`contract_version`, `scenario`, `data_source`, `data_version`, `input_boundary`,
+`trigger` and `attempt_id`, plus existing timing/build/variant fields. The old
+unconditional `fixture` field is removed. The collector validates these fields,
+the successful endpoint and monotonic duration, rejects unidentified/v1 events,
+and ignores completions from older host attempt IDs while saving raw logs.
+Source/build/scenario mismatches remain rows with explicit failure status.
+
+Set `feature_scenario` to `populated`, `empty` or `error` in a copied config.
+The local scenario IDs are `feature-fixtures-v2`, `feature-fixtures-empty-v2`
+and `feature-fixtures-error-v2`; all retain the unchanged fixture input version.
+Empty feeds are valid empty results. These scenarios do not implement a live
+feed or server expiry. Live-routing events instead identify `osrm-live` and
+`live-unversioned`; they are never labeled as static-fixture results.
 
 The collector explicitly resets package compilation once per session, then requests
 `speed` (ahead-of-time compiled) or `verify` (no requested speed compilation).
@@ -122,6 +166,8 @@ To inspect live routing, copy the config and replace tasks with `["live_routing"
 do not include it in an offline client-only comparison. Request completion is in
 CSV; all secondary overlay events are retained in each `*-events.json` and raw log.
 The public providers can fail or change. No formal live measurements were collected.
+Collector v2 rejects configs mixing `live_routing` with feature tasks; collect
+those online provider probes in a separate session.
 
 ## Trace and Apptim cross-check
 
@@ -171,3 +217,7 @@ Sources: [Apptim metrics](https://docs.apptim.com/guides/metrics),
 7. Collect fixture failures as well as successes. Review collector raw logs and
    trace alignment before approving formal data collection. Do not automate a real
    iRespond SOS; external-app equivalence must be defined independently.
+8. The existing text-assertion UI suite assumes English. New control strings are
+   provided in the existing Filipino/Japanese/Chinese resources; fixture input
+   text remains unchanged English test data. Review translations and large-font
+   layouts on devices before claiming multilingual UI validation.
