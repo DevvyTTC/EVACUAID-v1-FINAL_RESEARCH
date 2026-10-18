@@ -1,5 +1,46 @@
 # Research alignment and approval record
 
+## Current source authority and feature slice - 18 October 2026
+
+Latest researcher source is the January 2027 PDF (44 pages), SHA-256
+`42fe134a4f8b2ed4786777a2fea47ab4dc02d6aef0982b216f41ef4cb7b0d601`.
+The two referenced flowcharts and tester feedback are unavailable in this task's
+attachments/workspace. Their specific content has not been reviewed; the bounded
+implementation brief supplies the dedicated-screen engineering requirements.
+
+The PDF's own terminology remains: lazy loading/thread management; iRespond
+positive control; EVACUAID experimental and baseline groups; four response-time
+tasks; five Android 16 phones and five trials, totaling 300 planned recordings;
+one-way ANOVA/Tukey as proposed analysis. The older six-phone/six-trial wording
+belongs to historical sources. Five/five is not proof of adviser approval.
+
+Engineering authorization covers dedicated local feature journeys and injected
+sources. Callback-to-visible-content-frame diagnostic definitions are versioned
+v2, pending research approval; they do not silently replace manuscript touch-down
+or combined tile/route outcomes. See [BENCHMARK_CONTRACT.md](BENCHMARK_CONTRACT.md).
+
+| Decision / proposal | Source | Status / owner |
+|---|---|---|
+| SOS stays a labeled local simulation; actual dispatch/SMS/live alerts require separate operational scope | PDF pp.7,10,13,21 (PDF 14,17,20,28); current brief | Local UI authorized; manuscript outcome wording: team/adviser |
+| Define alert fetch versus fixture presentation and contact viewport completion | Printed p.21 (PDF 28) | Diagnostic implementation only; research endpoint: adviser |
+| Input callback versus touch-down; frame commitment versus display presentation | Printed p.21 (PDF 28) | v2 diagnostics explicit; primary definitions pending adviser |
+| Preserve combined map tiles + route outcome until formally amended | Printed p.21 (PDF 28) | Separate probes preserved; no substitute primary approved |
+| Obtain baseline provenance and controlled intervention; no artificial jank baseline | Printed p.19 (PDF 26) | Researcher/adviser; no variants constructed |
+| Decide iRespond comparability and positive-control terminology | Printed pp.6,19,21 (PDF 13,26,28) | Proposal to use external comparator; not an adopted manuscript change |
+| Account for repeated devices, order, cache/compilation and four-outcome multiplicity/failures | Printed pp.22-25 (PDF 29-32) | One-way ANOVA/Tukey remain the paper's proposal; analysis revision pending adviser |
+| Define limited offline support versus live routing dependency | Printed pp.7,14 (PDF 14,21) | Packaged fixtures work offline; offline navigation/live feed not implemented; scope decision pending |
+| Restore/version implementation-era text edits from a verified source | Main already contains those edits | Do not restore from main. Future source comparison must include the latest researcher PDF; no manuscript edits in this slice |
+| Safety tips/facilities and links to map | Brief; absent flowcharts/feedback | Follow-up only; exact source-dependent journeys pending researcher |
+
+The historical table below records previous implementation-era edits/proposals.
+Its words "corrected" describe changes made then, not researcher/adviser acceptance
+of those changes. Preserve useful corrections as a separate accept/reject record;
+do not treat the tracked .txt as equivalent to the new PDF or silently rewrite it.
+Historical references to a duplicated literature paragraph are not a finding about
+the latest PDF's rewritten push/offline/cache literature sections.
+
+## Historical alignment record - 16 October 2026
+
 This is an implementation/review record, not an approved experimental protocol.
 The manuscript remains authoritative for scope. User decisions on 15–16 October
 2026: use **five devices and five trials provisionally**, keep the conflicting
