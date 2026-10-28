@@ -11,10 +11,6 @@ data class EvacuationCenter(
     val identityPending: Boolean = false
 )
 
-/** Identity conflicts and unknown IDs must never become routable through a deep link. */
-fun prototypeCenterForMap(id: String?): EvacuationCenter? =
-    MUNTINLUPA_EVACUATION_CENTERS.firstOrNull { it.id == id && !it.identityPending }
-
 // Extensible list of Evacuation Centers in Muntinlupa City
 val MUNTINLUPA_EVACUATION_CENTERS = listOf(
     EvacuationCenter(

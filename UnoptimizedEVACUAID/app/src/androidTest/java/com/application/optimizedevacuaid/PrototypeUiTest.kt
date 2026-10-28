@@ -20,26 +20,16 @@ import org.junit.runner.RunWith
 class PrototypeUiTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun awaitText(text: String) {
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(text).assertIsDisplayed()
-    }
-
     @Test fun sosAlertsAndContactsRenderTheirSimulationResults() {
-        compose.setContent { UnoptimizedEVACUAIDTheme { ServicesNavigation() } }
-        compose.onNodeWithTag("open_sos").performClick()
-        compose.onNodeWithTag("task_sos").performClick()
-        awaitText("Local SOS simulation completed. Nothing was sent to emergency services or a server.")
-        compose.onNodeWithTag("back_to_help").performClick()
-        compose.onNodeWithTag("task_alerts").performClick()
-        awaitText(TaskFixtures.alerts().first().title)
-        compose.onNodeWithTag("back_to_help").performClick()
-        compose.onNodeWithTag("task_contacts").performClick()
-        awaitText(TaskFixtures.contacts().first().title)
-        compose.onNodeWithTag("back_to_help").performClick()
-        compose.onNodeWithTag("open_sos").performClick()
-        compose.onNodeWithTag("task_sos").performClick()
-        awaitText("Local SOS simulation completed. Nothing was sent to emergency services or a server.")
+        compose.setContent { UnoptimizedEVACUAIDTheme { HelpScreen() } }
+        compose.onNodeWithContentDescription("task_sos").performClick()
+        compose.onNodeWithText(TaskFixtures.SOS_MESSAGE).assertIsDisplayed()
+        compose.onNodeWithContentDescription("task_alerts").performClick()
+        compose.onNodeWithText(TaskFixtures.alerts().first().title).assertIsDisplayed()
+        compose.onNodeWithContentDescription("task_contacts").performClick()
+        compose.onNodeWithText(TaskFixtures.contacts().first().title).assertIsDisplayed()
+        compose.onNodeWithContentDescription("task_sos").performClick()
+        compose.onNodeWithText(TaskFixtures.SOS_MESSAGE).assertIsDisplayed()
     }
 
     @Test fun themeChangeReachesRootWithoutActivityRestart() {
@@ -68,8 +58,7 @@ class PrototypeUiTest {
 
     @Test fun fixtureMapSuccessAndFailureRemainLabeled() {
         val failure = mutableStateOf(false)
-        compose.setContent { MapScreen(fixture = true, fixtureToken = 1, fixtureFailure = failure.value,
-            diagnosticRoute = TaskFixtures.route) }
+        compose.setContent { MapScreen(fixture = true, fixtureToken = 1, fixtureFailure = failure.value) }
         compose.onNodeWithText("Synthetic drawing fixture — not a road route").assertIsDisplayed()
         compose.runOnIdle { failure.value = true }
         compose.onNodeWithText("Route unavailable — diagnostic fixture").assertIsDisplayed()

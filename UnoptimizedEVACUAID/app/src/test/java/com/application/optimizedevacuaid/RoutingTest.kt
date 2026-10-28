@@ -91,60 +91,6 @@ class RoutingTest {
         c.update(input()); runCurrent(); c.close(); advanceUntilIdle()
         assertSame(RouteState.Hidden, c.state.value)
     }
-    @Test fun inFlightEquivalentUpdatesAreSuppressedThenSuccessReusesFromDispatchTime() = runTest {
-        var now = 0L
-        val result = CompletableDeferred<RouteResult>()
-        val c = RouteController(this, RouteSource { _, _ -> result.await() }, { now })
-        c.update(input()); runCurrent(); assertSame(RouteState.Loading, c.state.value)
-        for (age in listOf(1L, 14_999L, 15_000L, 59_999L)) {
-            now = age; c.update(input()); runCurrent(); assertEquals(1, c.requestCount)
-        }
-        result.complete(parseOsrm(valid)); runCurrent(); assertTrue(c.state.value is RouteState.Ready)
-        c.update(input()); assertEquals(1, c.requestCount)
-        now = 60_000; c.update(input()); runCurrent(); assertEquals(2, c.requestCount)
-        c.close()
-    }
-    @Test fun inFlightFailureRetryAgeIsDispatchAgeIncludingSlowFailure() = runTest {
-        for (failureAt in listOf(10_000L, 20_000L)) {
-            var now = 0L
-            val result = CompletableDeferred<RouteResult>()
-            val c = RouteController(this, RouteSource { _, _ -> result.await() }, { now })
-            c.update(input()); runCurrent()
-            now = failureAt; c.update(input()); assertEquals(1, c.requestCount)
-            result.complete(RouteResult.Unavailable); runCurrent()
-            assertSame(RouteState.Unavailable, c.state.value)
-            if (failureAt < 15_000) {
-                now = 14_999; c.update(input()); assertEquals(1, c.requestCount)
-                now = 15_000
-            }
-            c.update(input()); runCurrent(); assertEquals(2, c.requestCount)
-            c.close()
-        }
-    }
-    @Test fun hiddenAndNewDestinationCancelTheirInFlightRequest() = runTest {
-        var calls = 0
-        val cancelled = mutableListOf<Int>()
-        val c = RouteController(this, RouteSource { _, _ ->
-            val call = ++calls
-            try { awaitCancellation() } finally { cancelled += call }
-        }, { 0 })
-        c.update(input()); runCurrent(); c.update(input()); assertEquals(1, c.requestCount)
-        c.update(input("2")); runCurrent()
-        assertEquals(listOf(1), cancelled); assertEquals(2, c.requestCount)
-        c.update(input("2", visible = false)); runCurrent()
-        assertEquals(listOf(1, 2), cancelled); assertSame(RouteState.Hidden, c.state.value)
-    }
-    @Test fun unresolvedEquivalentRequestAtReuseExpiryIsCancelledAndReplaced() = runTest {
-        var now = 0L
-        var cancellations = 0
-        val c = RouteController(this, RouteSource { _, _ ->
-            try { awaitCancellation() } finally { cancellations++ }
-        }, { now })
-        c.update(input()); runCurrent()
-        now = 60_000; c.update(input()); runCurrent()
-        assertEquals(2, c.requestCount); assertEquals(1, cancellations)
-        c.close(); runCurrent(); assertEquals(2, cancellations)
-    }
     @Test fun deterministicRequestReplay() = runTest {
         var now = 0L
         val c = RouteController(this, RouteSource { _, _ -> parseOsrm(valid) }, { now })

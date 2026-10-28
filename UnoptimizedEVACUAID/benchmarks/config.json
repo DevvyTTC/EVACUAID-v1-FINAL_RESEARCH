@@ -1,5 +1,5 @@
 {
-  "protocol_version": "evacuaid-diagnostics-v2",
+  "protocol_version": "evacuaid-diagnostics-v1",
   "approval_status": "provisional; adviser approval not confirmed",
   "planning_device_count": 5,
   "trials_per_task": 5,
@@ -12,6 +12,5 @@
   ],
   "primary_map_outcome": "pending adviser approval",
   "fixture_version": "evacuaid-simulation-v1",
-  "feature_scenario": "populated",
   "timeout_seconds": 30
 }

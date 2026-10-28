@@ -14,15 +14,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.application.optimizedevacuaid.benchmark.TaskEvents
-import com.application.optimizedevacuaid.R
 import com.application.optimizedevacuaid.core.*
 import com.application.optimizedevacuaid.data.*
 import com.application.optimizedevacuaid.location.rememberLocationState
@@ -57,8 +54,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
               requestPermission: () -> Unit = {}, events: TaskEvents? = null, readyToken: Int = 0,
               fixture: Boolean = false, fixtureFailure: Boolean = false, fixtureToken: Int = 0,
               routeSource: RouteSource? = null, diagnosticRoute: RouteResult.Success? = null,
-              liveDiagnostic: Boolean = false, requestedCenterId: String? = null,
-              onCenterRequestConsumed: () -> Unit = {}, onBackToFacilities: (() -> Unit)? = null) {
+              liveDiagnostic: Boolean = false) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
@@ -66,7 +62,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         else rememberLocationState(context, permission)
     val origin = location.usable?.coordinate
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val center = prototypeCenterForMap(selectedId)
+    val center = MUNTINLUPA_EVACUATION_CENTERS.firstOrNull { it.id == selectedId && !it.identityPending }
     var sheet by remember { mutableStateOf(false) }
     var visible by rememberSaveable { mutableStateOf(false) }
     var resumed by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
@@ -94,15 +90,6 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
     val selectCenter by rememberUpdatedState<(EvacuationCenter) -> Unit>({
         selectedId = it.id; map.controller.animateTo(it.location)
     })
-    LaunchedEffect(requestedCenterId) {
-        if (requestedCenterId != null) {
-            if (!fixture) prototypeCenterForMap(requestedCenterId)?.let {
-                visible = false // Selecting a facility does not automatically contact the routing service.
-                selectCenter(it)
-            }
-            onCenterRequestConsumed()
-        }
-    }
     DisposableEffect(map, lifecycle) {
         if (!fixture) MUNTINLUPA_EVACUATION_CENTERS.filterNot { it.identityPending }.forEach { entry ->
             map.overlays.add(Marker(map).apply {
@@ -149,7 +136,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         map.invalidate()
     }
     LaunchedEffect(currentRoad, fixtureToken, fixtureFailure, diagnosticRoute) {
-        val road = if (fixture && fixtureToken != 0 && !fixtureFailure) diagnosticRoute
+        val road = if (fixture && fixtureToken != 0 && !fixtureFailure) diagnosticRoute ?: TaskFixtures.route
             else currentRoad
         if (road == null) map.overlays.remove(line)
         else {
@@ -169,11 +156,6 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
                 "Live routing diagnostic — road access and safety unverified" else "Synthetic drawing fixture — not a road route",
                 modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
         } else {
-            onBackToFacilities?.let { back ->
-                TextButton(onClick = back, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) {
-                    Text(stringResource(R.string.back_to_facilities))
-                }
-            }
             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = { sheet = true }) { Text("Evacuation centers") }
                 Button(onClick = {
@@ -197,7 +179,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
                         LocationStatus.APPROXIMATE -> "Approximate location (±${location.usable?.accuracyMeters?.toInt()} m)"
                         LocationStatus.PRECISE -> "Recent location (±${location.usable?.accuracyMeters?.toInt()} m)"
                     })
-                    Text(center?.name ?: "Choose a prototype center", Modifier.testTag("selected_center"))
+                    Text(center?.name ?: "Choose a prototype center")
                     center?.let { Text(distanceLabel(origin, it.location.coordinate(),
                         currentRoad?.distanceMeters)) }
                     Text(when (routeState) {
