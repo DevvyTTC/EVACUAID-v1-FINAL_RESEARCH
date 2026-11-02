@@ -39,7 +39,7 @@ jobs:
           fi
           echo "Using $SDKMANAGER"
           "$SDKMANAGER" --version
-          "$SDKMANAGER" --install "platforms;android-37" "build-tools;36.0.0"
+          "$SDKMANAGER" --install "platforms;android-37.1" "build-tools;36.0.0"
 
       - name: Record toolchain versions
         run: |
