@@ -1,0 +1,104 @@
+package com.application.optimizedevacuaid.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.application.optimizedevacuaid.benchmark.TaskEvents
+import com.application.optimizedevacuaid.benchmark.taskTouch
+import com.application.optimizedevacuaid.core.ResearchBackend
+import com.application.optimizedevacuaid.core.TaskFixtures
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
+
+private data class ResearchResult(
+    val task: String, val message: String, val entries: List<TaskFixtures.Entry>,
+    val status: String, val token: Int
+)
+
+/** Contacts are local fixtures; SOS and alerts use the shared test backend. */
+@Composable
+fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessionId: String = "manual") {
+    val backend = remember { ResearchBackend() }
+    val scope = rememberCoroutineScope()
+    val view = LocalView.current
+    var result by remember { mutableStateOf<ResearchResult?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var pendingToken by remember { mutableIntStateOf(0) }
+    val visible = result
+    val drawScheduled = remember(visible?.token) { AtomicBoolean(false) }
+
+    fun launchTask(task: String) {
+        if (busy) return
+        val token = if (pendingToken != 0) pendingToken else (events?.begin(task + "_activation") ?: 0)
+        pendingToken = 0
+        busy = true
+        result = null
+        scope.launch {
+            try {
+                result = when (task) {
+                    "sos" -> ResearchResult(task, backend.submitSimulatedSos(sessionId), emptyList(), "ok", token)
+                    "alerts" -> ResearchResult(task, "Latest research alerts from test server", backend.fetchAlerts(sessionId), "ok", token)
+                    else -> ResearchResult(task, "Sample contacts — no real calls are placed", TaskFixtures.contacts(), "ok", token)
+                }
+            } catch (cancelled: CancellationException) {
+                events?.finish(token, "cancelled", "request_cancelled")
+                throw cancelled
+            } catch (_: Exception) {
+                result = ResearchResult(task, "Research server unavailable. Check address and connection; no message was sent.",
+                    emptyList(), "unavailable", token)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Services", style = MaterialTheme.typography.headlineSmall)
+        Text("Research simulation only. Synthetic coordinates are sent to the test backend for SOS. No emergency services are notified.")
+        listOf("sos" to "Simulate SOS", "alerts" to "Fetch test alerts", "contacts" to "Test contacts").forEach { (id, title) ->
+            Button(
+                enabled = !busy,
+                onClick = { launchTask(id) },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "task_$id" }
+                    .taskTouch {
+                        if (!busy) {
+                            if (pendingToken != 0) events?.finish(pendingToken, "cancelled", "superseded")
+                            pendingToken = events?.begin(id) ?: 0
+                        }
+                    }
+            ) { Text(title) }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (visible != null) {
+            val frameModifier = Modifier.fillMaxWidth().weight(1f).drawWithContent {
+                drawContent()
+                if (drawScheduled.compareAndSet(false, true)) {
+                    events?.afterDraw(view, visible.token, visible.status, "result_viewport_frame_commit")
+                }
+            }.semantics { contentDescription = "result_" + visible.task }
+            // Optimized candidate: only compose rows in the visible list viewport.
+            LazyColumn(frameModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { Text(visible.message) }
+                items(visible.entries, key = { it.id }) { entry ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(entry.title, style = MaterialTheme.typography.titleMedium)
+                            Text(entry.detail)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
