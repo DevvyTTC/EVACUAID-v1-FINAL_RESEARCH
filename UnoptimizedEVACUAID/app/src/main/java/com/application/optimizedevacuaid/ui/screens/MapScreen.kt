@@ -3,11 +3,10 @@ package com.application.optimizedevacuaid.ui.screens
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.os.SystemClock
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +22,6 @@ import com.application.optimizedevacuaid.benchmark.TaskEvents
 import com.application.optimizedevacuaid.core.*
 import com.application.optimizedevacuaid.data.*
 import com.application.optimizedevacuaid.location.rememberLocationState
-import kotlinx.coroutines.delay
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -68,7 +66,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
     var resumed by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     var hasCentered by remember { mutableStateOf(false) }
     val source = remember(routeSource) { routeSource ?: OsrmRouteSource(UrlConnectionTransport("EVACUAID/1.0 (${context.packageName})")) }
-    val routing = remember(source) { RouteController(scope, source, SystemClock::elapsedRealtime) }
+    val routing = remember(source) { RouteController(scope, source) }
     val routeState by routing.state.collectAsState()
     val currentRoad = (routeState as? RouteState.Ready)?.takeIf {
         visible && resumed && origin != null && it.destinationId == center?.id
@@ -121,7 +119,6 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         if (!fixture) {
             val input = RouteInput(visible && resumed, origin, center?.id, center?.location?.coordinate())
             routing.update(input)
-            while (input.enabled) { delay(1_000); routing.update(input) }
         }
     }
     LaunchedEffect(origin, location.status) {
@@ -166,7 +163,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
                     Text(if (visible) "Hide route" else "Show route")
                 }
                 if (visible && origin != null && center != null) TextButton(onClick = {
-                    routing.update(RouteInput(true, origin, center.id, center.location.coordinate()), refresh = true)
+                    routing.update(RouteInput(true, origin, center.id, center.location.coordinate()))
                 }) { Text("Refresh route") }
             }
             Card(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp)) {
@@ -200,8 +197,8 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
             }
             Text(if (origin == null) "Original list order — location unavailable" else "Sorted by straight-line distance",
                 Modifier.padding(16.dp))
-            LazyColumn(Modifier.fillMaxWidth()) {
-                items(centers, key = { it.id }) { entry ->
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                centers.forEach { entry ->
                     Column(Modifier.fillMaxWidth().clickable(enabled = !entry.identityPending) {
                         selectCenter(entry); sheet = false
                     }.padding(16.dp)) {
