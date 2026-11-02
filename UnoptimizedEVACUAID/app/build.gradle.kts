@@ -48,8 +48,8 @@ android {
         buildConfig = true
     }
     defaultConfig {
-        // Shared candidate; an experimental baseline/optimized pair is not yet approved.
-        buildConfigField("String", "VARIANT_LABEL", "\"remediated\"")
+        // Eager baseline candidate; an equivalent optimized treatment has not yet been developed.
+        buildConfigField("String", "VARIANT_LABEL", "\"unoptimized-candidate\"")
         val buildId = providers.gradleProperty("buildId").orElse("local-unversioned").get()
         require(buildId.matches(Regex("[A-Za-z0-9._-]+")))
         buildConfigField("String", "BUILD_ID", "\"$buildId\"")
