@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import FastAPI, Header, HTTPException, Query
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, Header, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
 
 DB_PATH = Path(os.environ.get("EVACUAID_DB_PATH", "./data/evacuaid.sqlite3"))
 DB_LOCK = threading.RLock()
@@ -23,6 +23,14 @@ SEED_ALERTS = (
     ("fixture-2", "Practice assembly — simulation", "Practice reviewing your designated meeting point. TEST DATA.", "2026-01-01T00:00:02Z"),
 )
 app = FastAPI(title="EVACUAID Research Test Backend", version="1.0", description="Simulations only; never contacts emergency services.")
+
+
+@app.middleware("http")
+async def prevent_cached_research_responses(request: Request, call_next):
+    """Require fresh HTTP responses for both Android benchmark conditions."""
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def require_session(value: str) -> str:
@@ -64,11 +72,12 @@ def seed(connection: sqlite3.Connection, session: str) -> None:
 
 
 class SosRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # Reject unexpected fields, including personal identifiers.
     session_id: str = Field(default="manual", max_length=64)
-    request_id: str = Field(min_length=1, max_length=100)
+    request_id: str = Field(min_length=1, max_length=100, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$")
     scenario: Literal["earthquake-drill-v1"] = "earthquake-drill-v1"
-    latitude: float = Field(ge=-90, le=90)
-    longitude: float = Field(ge=-180, le=180)
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
     location_source: Literal["synthetic"] = "synthetic"
 
 
@@ -112,6 +121,11 @@ def sos(request: SosRequest):
             if previous:
                 alert_id = previous[0]
             else:
+                count = connection.execute(
+                    "SELECT COUNT(*) FROM alerts WHERE session_id=?", (session,)
+                ).fetchone()[0]
+                if count >= 3:
+                    raise HTTPException(status_code=409, detail="Test session already has one SOS; reset before another trial")
                 alert_id = "sim-" + uuid4().hex
                 sequence = connection.execute(
                     "SELECT COALESCE(MAX(sequence), 0) + 1 FROM alerts WHERE session_id=?", (session,)
