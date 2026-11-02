@@ -1,0 +1,33 @@
+# EVACUAID implementation handoff — 2026-11-02
+
+## Versioned status
+
+Work branch: \`codex/evacuaid-shared-server-variants\` from main \`e2ad2e9\`.
+Source files implemented; this change set has **not** been built or installed on Android devices. The previously recorded October 16 build applies to a different source state. The backend logic passed local FastAPI tests, but Android compilation and end-to-end networking remain unverified.
+
+## What has been implemented
+
+- Shared \`server/\` FastAPI backend with SQLite per-session fixture state, idempotent synthetic SOS POST, newest-three alert GET, health endpoint and secret-protected test reset.
+- \`UnoptimizedEVACUAID/\`: new \`ResearchBackend.kt\`; SOS and Alerts in Services use real HTTP requests to the research backend. Contacts stay non-callable local fixtures. Existing map and OSRM routing remain.
+- \`UnoptimizedEVACUAID/benchmarks/run.py\`: resets two fixture alerts for SOS, and resets + creates third fixture alert for alert-list timing, isolating sessions by device/task/repetition. Does not emit any actual dispatch.
+- \`OptimizedEVACUAID/\`: duplicated self-contained Android app project with separate applicationId, app label and benchmark variant. Compared with baseline, the visible Services result list is composed lazily using \`LazyColumn\`. This is a candidate treatment and is not proof of speedup.
+- \`benchmarks/paired.json\`: a convenient four-task, two-variant **pilot** plan. The map case measures the first map draw/commit, not all tiles or usable GPS, so do not call this a full final study.
+
+## Required validation before formal collection
+
+1. Create a secret in \`EVACUAID_RESET_KEY\` on the test laptop; run backend on a private LAN with firewall restrictions. Android physical-device builds must point to that laptop's LAN IP using \`-PresearchServerUrl=http://LAN_IP:8000\`. Emulator builds default to \`http://10.0.2.2:8000\`.
+2. Run \`python -m pytest -q server/tests\` from repository root and confirm tests pass. Check host \`GET /health\`.
+3. Compile **both** projects with their own \`gradlew.bat testDebugUnitTest assembleDebug assembleBenchmark lintDebug lintBenchmark\`. Check generated package IDs and record SHA-256 hashes. Android JDK 21 / configured SDK prerequisites apply.
+4. On the **same** phone, install both benchmark APKs. Confirm both can reach the same backend; SOS returns acknowledged, Alerts fetches the preloaded third alert, and no phone/SMS/real emergency contact occurs. Check offline errors.
+5. Run \`connectedDebugAndroidTest\` where possible. Confirm permission transitions, route errors, navigation, map display and UI on each variant. Fix anything that fails in **both** variants before measured comparisons.
+6. Validate start/end events and Apptim/trace agreement. Use \`python UnoptimizedEVACUAID/benchmarks/run.py plan --config benchmarks/paired.json --device DEVICE_SERIAL\`. For real runs, use \`run --config benchmarks/paired.json --device DEVICE_SERIAL --out benchmark-results/DEVICE_SESSION\`; the server reset secret must remain in the computer environment.
+7. Record per-attempt \`session_id\`, device, task, variant, versioned APK, outcome, start/end timestamps and raw logs. Do not replace failures with fabricated timeouts or claim research significance without data.
+
+## Limitations
+
+- No APK or attached build artifact is supplied by GitHub source commits.
+- The backend runs on the user's test computer or explicitly provisioned private host; committing source does not deploy a server.
+- A safe synthetic coordinate is sent, not a user's actual GPS fix. Mapping and location remain separate existing app features.
+- Public OSRM provider and unverified center inventory remain unavailable as authoritative emergency route evidence.
+- The optimized candidate has only a bounded lazy-list implementation difference; three-row lists may have no meaningful benefit. Do not assert it is faster.
+- Real Apptim integration, map tile-completion metrics, and iRespond workflow equivalence are not validated.
