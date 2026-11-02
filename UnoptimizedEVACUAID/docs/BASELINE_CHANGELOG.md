@@ -449,3 +449,95 @@ Eliminated **explicit lazy-loading/deferred user-interface preparation** and **n
 4. Verify reported timings correspond to manuscript start/end markers; check alert server-fetch vs local-fixture mismatch and full map tile endpoint issue.
 5. Freeze SHA of this exact candidate, build paired optimized condition from same functionality and assets, and archive complete subsequent Git diff.
 6. Document any remaining change that affects functional equivalence independently of optimization treatment.
+
+
+## Exact documentation changes (complete unified patches)
+
+These patches record every line changed in existing documentation files, including small label, note and link edits. This ledger is itself a newly added file, so its full contents are its new-file record.
+
+### `UnoptimizedEVACUAID/README.md`
+
+```diff
+@@ -1,15 +1,18 @@
+ # EVACUAID research prototype
+ 
+-The remediated Android candidate contains explicitly labeled local SOS, alert and
++The eager/unoptimized baseline candidate retains labeled local SOS, alert and
+ contact simulations, plus online map routing with unavailable-state handling.
+ It is not an operational emergency service or a validated disaster-response system.
+ 
+-- [Handoff and validation](docs/HANDOFF.md)
++- [Complete file-by-file code change ledger](docs/BASELINE_CHANGELOG.md)
++- [Historical handoff and validation](docs/HANDOFF.md)
+ - [Build and benchmark execution guide](docs/BENCHMARK_GUIDE.md)
+ - [Research corrections and pending decisions](docs/RESEARCH_ALIGNMENT.md)
+ - [Initial investigation and plan](docs/IMPLEMENTATION_PLAN.md)
+ - [Machine-readable local validation](docs/evidence/local-validation.json)
+ 
+-Five devices/five trials are provisional. A genuine pre-optimization baseline and
+-the primary map measurement remain unresolved. Do not begin formal data collection
+-or describe performance improvements as established from these local checks.
++Five devices/five trials remain provisional. This reconstructed eager candidate
++is not a verified historical baseline. An equivalent optimized condition and
++the primary map endpoint remain unresolved. Essential network/cache disk I/O
++remains safely off the UI thread. Do not begin formal data collection or claim
++improvements without matching build, device and endpoint verification.
+```
+
+### `UnoptimizedEVACUAID/docs/BENCHMARK_GUIDE.md`
+
+```diff
+@@ -2,8 +2,8 @@
+ 
+ **Not ready for formal research collection.** Counts, a valid baseline, analysis
+ and the primary map outcome still require confirmation. Five devices/five trials
+-are provisional planning values. The current build is named `remediated`; neither
+-the old directory name nor the application ID makes it a valid unoptimized baseline.
++are provisional planning values. The current build is labeled `unoptimized-candidate`; these source changes alone
++do not establish a historically authentic pre-optimization baseline.
+ 
+ ## Build and local checks
+ 
+@@ -55,7 +55,7 @@ unsupported status. Callbacks and trace integration still need device verificati
+ | Task | Start | End | Included / excluded |
+ |---|---|---|---|
+ | SOS simulation | Pointer-down observed by task button | First committed frame containing local simulation result | Gesture time + client UI; no dispatch, SMS, server or acknowledgment |
+-| Alerts | Pointer-down on Test alerts | First committed result viewport frame | Fixed v1 local entries; no network; offscreen lazy rows not counted as rendered |
++| Alerts | Pointer-down on Test alerts | First committed result viewport frame | Fixed v1 local entries; no network; offscreen eager rows not counted as displayed |
+ | Contacts | Pointer-down on Test contacts | First committed result viewport frame | Fixed v1 non-callable test contacts; no calls |
+ | Map readiness | Pointer-down on diagnostic button | First MapView draw's committed frame | Map UI construction; tiles/GPS/routes excluded |
+ | Route overlay | Pointer-down on diagnostic button on an already initialized map | First committed MapView frame after synthetic fixture polyline is installed/drawn | Geometry-to-overlay client work; no map tiles/network/location |
+@@ -87,7 +87,7 @@ Edit `benchmarks/config.json` to choose task/trial counts, seed, start and compi
+ conditions. `planning_device_count` documents the provisional study plan; runs
+ require an explicit physical serial and do not silently invent devices. Default
+ six diagnostic cases include separate map readiness, overlay and failure probes;
+-they are not six newly approved research outcomes. There is one current candidate.
++they are not six newly approved research outcomes. There is one unoptimized candidate and no approved optimized counterpart.
+ 
+ ```powershell
+ adb devices -l
+```
+
+### `UnoptimizedEVACUAID/docs/HANDOFF.md`
+
+```diff
+@@ -1,3 +1,5 @@
++<!-- Historical remediation handoff; baseline status superseded by docs/BASELINE_CHANGELOG.md on 2026-11-02. -->
++
+ # EVACUAID implementation handoff — 16 October 2026
+ 
+ **Assessment: functional/diagnostic candidate built and locally tested; NOT ready
+```
+
+### `UnoptimizedEVACUAID/docs/RESEARCH_ALIGNMENT.md`
+
+```diff
+@@ -1,5 +1,7 @@
+ # Research alignment and approval record
+ 
++> **2026-11-02 baseline status:** Current `main` is now an eager/unoptimized candidate. See [BASELINE_CHANGELOG.md](BASELINE_CHANGELOG.md) for exact changes. Historical statements below are kept as dated provenance; the new candidate is not an authenticated pre-optimization historical snapshot, and no performance improvement is established.
++
+ This is an implementation/review record, not an approved experimental protocol.
+ The manuscript remains authoritative for scope. User decisions on 15–16 October
+ 2026: use **five devices and five trials provisionally**, keep the conflicting
+```
