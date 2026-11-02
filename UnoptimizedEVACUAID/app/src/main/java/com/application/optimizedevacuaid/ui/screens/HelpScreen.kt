@@ -1,8 +1,8 @@
 package com.application.optimizedevacuaid.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -23,6 +23,8 @@ fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null) {
     var pendingToken by remember { mutableIntStateOf(0) }
     val drawScheduled = remember(token) { AtomicBoolean(false) }
     val view = LocalView.current
+    val alertEntries = TaskFixtures.alerts()
+    val contactEntries = TaskFixtures.contacts()
     fun start(name: String) {
         if (pendingToken != 0) events?.finish(pendingToken, "cancelled", "superseded")
         pendingToken = events?.begin(name) ?: 0
@@ -41,13 +43,13 @@ fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null) {
         }
         val currentTask = task
         if (currentTask != null) {
-            val entries = remember(currentTask) { when (currentTask) {
-                "alerts" -> TaskFixtures.alerts()
-                "contacts" -> TaskFixtures.contacts()
+            val entries = when (currentTask) {
+                "alerts" -> alertEntries
+                "contacts" -> contactEntries
                 else -> emptyList()
-            } }
-            // Endpoint: first committed frame of the visible result viewport. Offscreen items
-            // in a lazy list are deliberately NOT described as fully rendered.
+            }
+            // Eager row composition does not prove offscreen rows were displayed.
+            // The endpoint remains the first committed result viewport frame.
             val resultModifier = Modifier.fillMaxWidth().weight(1f).drawWithContent {
                 drawContent()
                 if (drawScheduled.compareAndSet(false, true)) {
@@ -55,8 +57,8 @@ fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null) {
                 }
             }.semantics { contentDescription = "result_$currentTask" }
             if (currentTask == "sos") Box(resultModifier) { Text(TaskFixtures.SOS_MESSAGE) }
-            else LazyColumn(resultModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(entries, key = { it.id }) { entry ->
+            else Column(resultModifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                entries.forEach { entry ->
                     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
                         Text(entry.title, style = MaterialTheme.typography.titleMedium)
                         Text(entry.detail)
