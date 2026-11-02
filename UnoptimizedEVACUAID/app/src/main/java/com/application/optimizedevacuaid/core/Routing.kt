@@ -109,15 +109,6 @@ data class RouteInput(val visible: Boolean, val origin: Coordinate?,
     val enabled get() = visible && origin?.valid == true && destination?.valid == true && destinationId != null
 }
 
-data class RoutingPolicy(val movementMeters: Double = 30.0, val maxAgeMillis: Long = 60_000,
-                         val retryMillis: Long = 15_000) {
-    fun reusable(previous: RouteInput, next: RouteInput, ageMillis: Long, succeeded: Boolean): Boolean =
-        previous.destinationId == next.destinationId && previous.destination == next.destination &&
-            previous.origin != null && next.origin != null &&
-            previous.origin.distanceTo(next.origin) < movementMeters &&
-            ageMillis in 0 until (if (succeeded) maxAgeMillis else retryMillis)
-}
-
 sealed interface RouteState {
     data object Hidden : RouteState
     data object NeedsLocation : RouteState
@@ -127,31 +118,24 @@ sealed interface RouteState {
 }
 
 /** Main-thread owner. A generation check also rejects transports that ignore cancellation. */
-class RouteController(private val scope: CoroutineScope, private val source: RouteSource,
-                      private val nowMillis: () -> Long, private val policy: RoutingPolicy = RoutingPolicy()) {
+class RouteController(private val scope: CoroutineScope, private val source: RouteSource) {
     private val mutableState = MutableStateFlow<RouteState>(RouteState.Hidden)
     val state: StateFlow<RouteState> = mutableState
     private var generation = 0L
     private var job: Job? = null
-    private var previous: RouteInput? = null
-    private var requestedAt = 0L
     var requestCount = 0
         private set
 
-    fun update(input: RouteInput, refresh: Boolean = false) {
-        val now = nowMillis()
+    fun update(input: RouteInput) {
         if (!input.enabled) {
-            generation++; job?.cancel(); job = null; previous = null
+            generation++; job?.cancel(); job = null
             mutableState.value = if (input.visible) RouteState.NeedsLocation else RouteState.Hidden
             return
         }
-        val old = previous
-        val success = mutableState.value is RouteState.Ready || mutableState.value == RouteState.Loading
-        if (!refresh && old != null && policy.reusable(old, input, now - requestedAt, success)) return
         generation++
         val ticket = generation
         job?.cancel()
-        previous = input; requestedAt = now; requestCount++
+        requestCount++
         mutableState.value = RouteState.Loading // Old geometry is removed immediately.
         job = scope.launch {
             val result = source.fetch(requireNotNull(input.origin), requireNotNull(input.destination))
@@ -162,5 +146,5 @@ class RouteController(private val scope: CoroutineScope, private val source: Rou
             }
         }
     }
-    fun close() { generation++; job?.cancel(); previous = null; mutableState.value = RouteState.Hidden }
+    fun close() { generation++; job?.cancel(); mutableState.value = RouteState.Hidden }
 }
