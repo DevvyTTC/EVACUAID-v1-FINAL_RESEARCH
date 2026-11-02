@@ -14,7 +14,7 @@ object TaskFixtures {
         Entry("contact-2", "Sample family contact", "TEST CONTACT — no callable number"),
         Entry("contact-3", "Sample school contact", "TEST CONTACT — no callable number"))
     // Synthetic geometry for drawing tests, NEVER used as an operational road route.
-    val route by lazy { RouteResult.Success(listOf(Coordinate(14.3900, 121.0430),
+    val route = RouteResult.Success(listOf(Coordinate(14.3900, 121.0430),
         Coordinate(14.3910, 121.0430), Coordinate(14.3910, 121.0440),
-        Coordinate(14.3920, 121.0440)), 441.0) }
+        Coordinate(14.3920, 121.0440)), 441.0)
 }
