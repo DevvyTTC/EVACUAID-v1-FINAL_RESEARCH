@@ -7,6 +7,9 @@ import argparse
 import csv
 import hashlib
 import json
+import os
+import urllib.request
+import urllib.parse
 import random
 import re
 import subprocess
@@ -15,7 +18,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
-FIELDS = ["device_id", "android_version", "device_model", "variant", "application_id", "task",
+FIELDS = ["device_id", "session_id", "android_version", "device_model", "variant", "application_id", "task",
           "trial", "test_order", "start_mode", "compilation_mode", "elapsed_ms", "status", "build_id",
           "endpoint", "start_ns", "end_ns", "utc", "fixture", "details"]
 TASKS = {"sos", "alerts", "contacts", "map_readiness", "route_overlay", "map_failure", "live_routing"}
@@ -80,6 +83,39 @@ def parse_events(log):
     return result
 
 
+def prepare_research_backend(config, session_id, task):
+    """Reset only synthetic research fixtures, never any real emergency service."""
+    if task not in {"sos", "alerts"}:
+        return
+    key = os.environ.get("EVACUAID_RESET_KEY")
+    base = config.get("research_backend_control_url", "").rstrip("/")
+    if not key or not (base.startswith("http://127.0.0.1:") or base.startswith("http://localhost:")):
+        raise RuntimeError("Test backend must run on host loopback and EVACUAID_RESET_KEY must be set")
+    reset_url = base + "/api/v1/test/reset?" + urllib.parse.urlencode({"session_id": session_id})
+    reset_request = urllib.request.Request(
+        reset_url, data=b"", method="POST", headers={"X-Test-Reset-Key": key}
+    )
+    with urllib.request.urlopen(reset_request, timeout=10) as response:
+        receipt = json.load(response)
+    if receipt.get("seeded_alert_count") != 2:
+        raise RuntimeError("Backend did not reset to exactly two test alerts")
+    if task == "alerts":
+        # Establish the third expected record before beginning the alert-fetch timer.
+        payload = json.dumps({
+            "session_id": session_id, "request_id": "preseed-" + session_id,
+            "scenario": "earthquake-drill-v1", "latitude": 14.39,
+            "longitude": 121.043, "location_source": "synthetic",
+        }).encode("utf-8")
+        create = urllib.request.Request(
+            base + "/api/v1/sos", data=payload, method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(create, timeout=10) as response:
+            acknowledgement = json.load(response)
+        if not acknowledgement.get("acknowledged") or acknowledgement.get("dispatched"):
+            raise RuntimeError("Backend did not safely acknowledge seeded SOS")
+
+
 def collect(args, config):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=False)  # Never overwrite another run.
@@ -122,9 +158,10 @@ def collect(args, config):
         writer.writeheader()
         for attempt in attempts:
             variant, task = attempt["variant"], attempt["task"]
+            session_id = "D" + hashlib.sha256(args.device.encode()).hexdigest()[:10] + "-T" + str(attempt["trial"]) + "-" + task
             row = dict.fromkeys(FIELDS, "")
             row.update(metadata)
-            row.update(device_id=args.device, variant=variant["name"], application_id=variant["application_id"],
+            row.update(device_id=args.device, session_id=session_id, variant=variant["name"], application_id=variant["application_id"],
                        task=task, trial=attempt["trial"], test_order=attempt["test_order"],
                        start_mode=config["start_mode"], compilation_mode=config["compilation_mode"],
                        utc=datetime.now(timezone.utc).isoformat(), status="setup_error", fixture=config["fixture_version"])
@@ -133,14 +170,15 @@ def collect(args, config):
                 if "all" in setup_errors or variant["name"] in setup_errors:
                     raise RuntimeError(setup_errors.get("all", setup_errors.get(variant["name"])))
                 pkg = variant["application_id"]
+                prepare_research_backend(config, session_id, task)
                 if config["start_mode"] == "cold_process":
                     adb("shell", "am", "force-stop", pkg)
                 elif not adb("shell", "pidof", pkg, check=False).strip():
                     # Explicit unmeasured warmup, kept alive when relaunching the activity.
-                    adb("shell", "am", "start", "-W", "-n", pkg + "/" + variant["activity"], "--es", "task", task)
+                    adb("shell", "am", "start", "-W", "-n", pkg + "/" + variant["activity"], "--es", "task", task, "--es", "session_id", session_id)
                 adb("logcat", "-c")
                 launch = adb("shell", "am", "start", "-W", "-n", pkg + "/" + variant["activity"],
-                             "--activity-clear-top", "--es", "task", task)
+                             "--activity-clear-top", "--es", "task", task, "--es", "session_id", session_id)
                 (out / (prefix + "-launch.txt")).write_text(launch, encoding="utf-8")
                 if "Error" in launch:
                     raise RuntimeError(launch)
