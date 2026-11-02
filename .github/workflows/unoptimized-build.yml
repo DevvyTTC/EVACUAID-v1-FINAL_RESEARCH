@@ -1,0 +1,58 @@
+name: Unoptimized EVACUAID build and tests
+
+on:
+  push:
+    branches:
+      - codex/evacuaid-shared-server-variants
+    paths:
+      - 'UnoptimizedEVACUAID/**'
+      - '.github/workflows/unoptimized-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Android debug, benchmark, unit tests and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Check out exact development branch
+        uses: actions/checkout@v4
+
+      - name: Configure Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platform and build tools
+        run: |
+          sdkmanager --install "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Record toolchain versions
+        run: |
+          java -version
+          cd UnoptimizedEVACUAID
+          chmod +x ./gradlew
+          ./gradlew --version
+
+      - name: Unit tests, builds, and lint
+        working-directory: UnoptimizedEVACUAID
+        run: |
+          ./gradlew --stacktrace --no-daemon -PbuildId="${GITHUB_SHA}" testDebugUnitTest assembleDebug assembleBenchmark lintDebug lintBenchmark
+
+      - name: Upload build reports and APKs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unoptimized-validation-${{ github.sha }}
+          if-no-files-found: warn
+          path: |
+            UnoptimizedEVACUAID/app/build/reports/**
+            UnoptimizedEVACUAID/app/build/test-results/**
+            UnoptimizedEVACUAID/app/build/outputs/**/*.apk
