@@ -50,57 +50,50 @@ class RoutingTest {
         } catch (_: CancellationException) { assertEquals(1, calls) }
     }
     @Test fun hiddenRoutesAndMissingPositionsMakeNoRequests() = runTest {
-        val c = RouteController(this, RouteSource { _, _ -> error("must not fetch") }, { 0 })
+        val c = RouteController(this, RouteSource { _, _ -> error("must not fetch") })
         c.update(input(visible = false)); c.update(input(start = null)); runCurrent()
         assertEquals(0, c.requestCount); assertSame(RouteState.NeedsLocation, c.state.value)
     }
-    @Test fun identicalAndSmallMovesReuseButDestinationAndExpiryRefresh() = runTest {
-        var now = 0L
-        val c = RouteController(this, RouteSource { _, _ -> parseOsrm(valid) }, { now })
+    @Test fun repeatedEnabledUpdatesStartFreshRequests() = runTest {
+        val c = RouteController(this, RouteSource { _, _ -> parseOsrm(valid) })
         c.update(input()); runCurrent()
-        repeat(20) { now += 1_000; c.update(input(start = Coordinate(14.39001, 121.043))) }
-        assertEquals(1, c.requestCount)
-        c.update(input("2")); runCurrent(); assertEquals(2, c.requestCount)
-        now += 60_000; c.update(input("2")); runCurrent(); assertEquals(3, c.requestCount)
-        c.update(input("2"), refresh = true); runCurrent(); assertEquals(4, c.requestCount)
-        c.update(input("2", start = Coordinate(14.391, 121.043))); runCurrent()
-        assertEquals(5, c.requestCount)
+        c.update(input()); runCurrent()
+        c.update(input("2")); runCurrent()
+        assertEquals(3, c.requestCount)
     }
-    @Test fun failuresRetryOnlyAfterBackoffAndHideInvalidatesCache() = runTest {
-        var now = 0L
-        val c = RouteController(this, RouteSource { _, _ -> RouteResult.Unavailable }, { now })
+    @Test fun failureRetriesImmediatelyAndHidingClearsRoute() = runTest {
+        val c = RouteController(this, RouteSource { _, _ -> RouteResult.Unavailable })
         c.update(input()); runCurrent()
-        now = 14_999; c.update(input()); assertEquals(1, c.requestCount)
-        now = 15_000; c.update(input()); runCurrent(); assertEquals(2, c.requestCount)
-        c.update(input(visible = false)); assertSame(RouteState.Hidden, c.state.value)
-        c.update(input()); runCurrent(); assertEquals(3, c.requestCount)
+        c.update(input()); runCurrent()
+        assertEquals(2, c.requestCount)
+        c.update(input(visible = false))
+        assertSame(RouteState.Hidden, c.state.value)
+        c.update(input()); runCurrent()
+        assertEquals(3, c.requestCount)
     }
     @Test fun lateNonCooperativeResponseCannotReplaceNewSelection() = runTest {
         var calls = 0
         val c = RouteController(this, RouteSource { _, _ ->
             if (++calls == 1) withContext(NonCancellable) { delay(100); parseOsrm(valid) }
             else RouteResult.Unavailable
-        }, { testScheduler.currentTime })
+        })
         c.update(input()); runCurrent()
         c.update(input("2")); runCurrent()
         advanceUntilIdle()
         assertSame(RouteState.Unavailable, c.state.value)
     }
     @Test fun closingCancelsPendingAndRemovesGeometry() = runTest {
-        val c = RouteController(this, RouteSource { _, _ -> delay(100); parseOsrm(valid) }, { 0 })
+        val c = RouteController(this, RouteSource { _, _ -> delay(100); parseOsrm(valid) })
         c.update(input()); runCurrent(); c.close(); advanceUntilIdle()
         assertSame(RouteState.Hidden, c.state.value)
     }
     @Test fun deterministicRequestReplay() = runTest {
-        var now = 0L
-        val c = RouteController(this, RouteSource { _, _ -> parseOsrm(valid) }, { now })
-        // Original effect calls once for every distinct location update even when hidden.
+        val c = RouteController(this, RouteSource { _, _ -> parseOsrm(valid) })
         val updates = (0 until 40).map { Coordinate(14.39 + it * 0.000001, 121.043) }
         updates.forEachIndexed { i, fix ->
-            now = i * 1_000L
             c.update(input(visible = i >= 20, start = fix)); runCurrent()
         }
-        assertEquals(1, c.requestCount)
-        println("REQUEST_POLICY_REPLAY input_updates=40 original_effect_dispatches=40 remediated_dispatches=${c.requestCount} fixture=40-small-moves-v1")
+        assertEquals(20, c.requestCount)
+        println("BASELINE_ROUTE_REPLAY input_updates=40 hidden_updates=20 visible_requests=${c.requestCount}")
     }
 }
