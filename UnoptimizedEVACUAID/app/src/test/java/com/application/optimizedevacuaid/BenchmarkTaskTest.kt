@@ -5,9 +5,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BenchmarkTaskTest {
-    @Test fun sosIsExplicitlyLocalSimulation() {
+    @Test fun sosIsExplicitlyResearchSimulation() {
         assertTrue(TaskFixtures.SOS_MESSAGE.contains("simulation"))
-        assertTrue(TaskFixtures.SOS_MESSAGE.contains("Nothing was sent"))
+        assertTrue(TaskFixtures.SOS_MESSAGE.contains("no emergency dispatch"))
     }
     @Test fun fixturesHaveStableUniqueIdentitiesAndNoCallableNumbers() {
         assertEquals(TaskFixtures.alerts(), TaskFixtures.alerts())

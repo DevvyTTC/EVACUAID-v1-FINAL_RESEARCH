@@ -21,13 +21,14 @@ class BenchmarkActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val task = intent.getStringExtra("task") ?: "sos"
+        val sessionId = intent.getStringExtra("session_id") ?: "manual"
         configureMap(applicationContext)
         setContent {
             val events = remember { TaskEvents() }
             DisposableEffect(events) { onDispose { events.close() } }
             UnoptimizedEVACUAIDTheme(themeMode = "Light", dynamicColor = false) {
                 Surface(Modifier.fillMaxSize()) {
-                    if (task in listOf("sos", "alerts", "contacts")) HelpScreen(events = events)
+                    if (task in listOf("sos", "alerts", "contacts")) HelpScreen(events = events, sessionId = sessionId)
                     else MapDiagnostic(task, events)
                 }
             }

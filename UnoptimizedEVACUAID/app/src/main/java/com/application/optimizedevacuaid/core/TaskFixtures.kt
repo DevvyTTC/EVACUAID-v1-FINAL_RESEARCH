@@ -3,7 +3,9 @@ package com.application.optimizedevacuaid.core
 /** Versioned, invented test content. No live warning, phone number or delivery claim. */
 object TaskFixtures {
     const val VERSION = "evacuaid-simulation-v1"
-    const val SOS_MESSAGE = "SOS simulation recorded on this device. Nothing was sent."
+    const val SOS_LATITUDE = 14.3900
+    const val SOS_LONGITUDE = 121.0430
+    const val SOS_MESSAGE = "SOS research simulation; no emergency dispatch or contact is notified."
     data class Entry(val id: String, val title: String, val detail: String)
     fun alerts() = listOf(
         Entry("alert-1", "Earthquake drill — simulation", "Intensity V scenario; this is a test advisory, not a live warning."),

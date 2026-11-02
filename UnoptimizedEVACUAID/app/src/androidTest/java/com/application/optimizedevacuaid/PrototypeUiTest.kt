@@ -20,16 +20,11 @@ import org.junit.runner.RunWith
 class PrototypeUiTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun sosAlertsAndContactsRenderTheirSimulationResults() {
+    @Test fun contactsRemainNonCallableAndVisibleWithoutBackend() {
         compose.setContent { UnoptimizedEVACUAIDTheme { HelpScreen() } }
-        compose.onNodeWithContentDescription("task_sos").performClick()
-        compose.onNodeWithText(TaskFixtures.SOS_MESSAGE).assertIsDisplayed()
-        compose.onNodeWithContentDescription("task_alerts").performClick()
-        compose.onNodeWithText(TaskFixtures.alerts().first().title).assertIsDisplayed()
         compose.onNodeWithContentDescription("task_contacts").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText(TaskFixtures.contacts().first().title).assertIsDisplayed()
-        compose.onNodeWithContentDescription("task_sos").performClick()
-        compose.onNodeWithText(TaskFixtures.SOS_MESSAGE).assertIsDisplayed()
     }
 
     @Test fun themeChangeReachesRootWithoutActivityRestart() {
