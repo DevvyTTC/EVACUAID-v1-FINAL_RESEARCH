@@ -2,8 +2,8 @@
 
 **Not ready for formal research collection.** Counts, a valid baseline, analysis
 and the primary map outcome still require confirmation. Five devices/five trials
-are provisional planning values. The current build is named `remediated`; neither
-the old directory name nor the application ID makes it a valid unoptimized baseline.
+are provisional planning values. The current build is labeled `unoptimized-candidate`; these source changes alone
+do not establish a historically authentic pre-optimization baseline.
 
 ## Build and local checks
 
@@ -55,7 +55,7 @@ unsupported status. Callbacks and trace integration still need device verificati
 | Task | Start | End | Included / excluded |
 |---|---|---|---|
 | SOS simulation | Pointer-down observed by task button | First committed frame containing local simulation result | Gesture time + client UI; no dispatch, SMS, server or acknowledgment |
-| Alerts | Pointer-down on Test alerts | First committed result viewport frame | Fixed v1 local entries; no network; offscreen lazy rows not counted as rendered |
+| Alerts | Pointer-down on Test alerts | First committed result viewport frame | Fixed v1 local entries; no network; offscreen eager rows not counted as displayed |
 | Contacts | Pointer-down on Test contacts | First committed result viewport frame | Fixed v1 non-callable test contacts; no calls |
 | Map readiness | Pointer-down on diagnostic button | First MapView draw's committed frame | Map UI construction; tiles/GPS/routes excluded |
 | Route overlay | Pointer-down on diagnostic button on an already initialized map | First committed MapView frame after synthetic fixture polyline is installed/drawn | Geometry-to-overlay client work; no map tiles/network/location |
@@ -87,7 +87,7 @@ Edit `benchmarks/config.json` to choose task/trial counts, seed, start and compi
 conditions. `planning_device_count` documents the provisional study plan; runs
 require an explicit physical serial and do not silently invent devices. Default
 six diagnostic cases include separate map readiness, overlay and failure probes;
-they are not six newly approved research outcomes. There is one current candidate.
+they are not six newly approved research outcomes. There is one unoptimized candidate and no approved optimized counterpart.
 
 ```powershell
 adb devices -l
