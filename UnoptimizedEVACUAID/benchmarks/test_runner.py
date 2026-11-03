@@ -49,6 +49,23 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(30, len(rows))
             self.assertTrue(all(r["status"] == "setup_error" and r["elapsed_ms"] == "" for r in rows))
 
+    def test_phase3_pilot_has_four_provisional_tasks_and_eight_attempts(self):
+        pilot = load_config(Path(__file__).with_name("phase3-pilot.json"))
+        self.assertEqual(["sos", "alerts", "contacts", "map_readiness"], pilot["tasks"])
+        self.assertEqual(1, pilot["planning_device_count"])
+        self.assertEqual(2, pilot["trials_per_task"])
+        self.assertIn("PILOT ONLY", pilot["approval_status"])
+        self.assertIn("NOT VALIDATED", pilot["primary_map_outcome"])
+        self.assertNotIn("route_overlay", pilot["tasks"])
+        self.assertNotIn("map_failure", pilot["tasks"])
+        attempts = schedule(pilot, "temporary-phone-1")
+        self.assertEqual(8, len(attempts))
+        self.assertEqual(attempts, schedule(pilot, "temporary-phone-1"))
+        for task in pilot["tasks"]:
+            self.assertEqual(2, sum(row["task"] == task for row in attempts))
+        self.assertTrue(all(row["variant"]["name"] == "unoptimized-candidate" for row in attempts))
+
+
 
 if __name__ == "__main__":
     unittest.main()
