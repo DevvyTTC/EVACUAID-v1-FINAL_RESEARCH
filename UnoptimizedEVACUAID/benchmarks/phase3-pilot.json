@@ -1,0 +1,29 @@
+{
+  "protocol_version": "evacuaid-phase3-pilot-v1",
+  "approval_status": "PILOT ONLY - not approved for formal research or iRespond comparison",
+  "purpose": "Temporary development phone: check timing markers and data collection; do not pool with experiment",
+  "planning_device_count": 1,
+  "trials_per_task": 2,
+  "seed": 20261103,
+  "start_mode": "cold_process",
+  "compilation_mode": "speed",
+  "tasks": [
+    "sos",
+    "alerts",
+    "contacts",
+    "map_readiness"
+  ],
+  "variants": [
+    {
+      "name": "unoptimized-candidate",
+      "application_id": "com.application.unoptimizedevacuaid",
+      "activity": "com.application.optimizedevacuaid.BenchmarkActivity"
+    }
+  ],
+  "primary_map_outcome": "NOT VALIDATED - map_readiness measures only first MapView frame; GPS indicator and tile completion excluded",
+  "fixture_version": "evacuaid-simulation-v1",
+  "timeout_seconds": 30,
+  "research_backend_control_url": "http://127.0.0.1:8000",
+  "backend_workloads": "Each sos trial starts with 2 seed alerts; each alerts trial resets to 2 then creates 1 test SOS outside timing",
+  "external_comparator": "iRespond NOT run automatically: requires separate safe equivalence/authorization pilot"
+}
