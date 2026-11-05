@@ -51,12 +51,14 @@ class RunnerTests(unittest.TestCase):
 
     def test_phase3_pilot_has_four_provisional_tasks_and_eight_attempts(self):
         pilot = load_config(Path(__file__).with_name("phase3-pilot.json"))
-        self.assertEqual(["sos", "alerts", "contacts", "map_readiness"], pilot["tasks"])
+        self.assertEqual(["sos", "alerts", "route_overlay", "map_readiness"], pilot["tasks"])
         self.assertEqual(1, pilot["planning_device_count"])
         self.assertEqual(2, pilot["trials_per_task"])
         self.assertIn("PILOT ONLY", pilot["approval_status"])
         self.assertIn("NOT VALIDATED", pilot["primary_map_outcome"])
-        self.assertNotIn("route_overlay", pilot["tasks"])
+        self.assertNotIn("contacts", pilot["tasks"])
+        self.assertIn("NOT VALIDATED", pilot["primary_route_outcome"])
+        self.assertEqual("evacuaid-phase3-pilot-v2", pilot["protocol_version"])
         self.assertNotIn("map_failure", pilot["tasks"])
         attempts = schedule(pilot, "temporary-phone-1")
         self.assertEqual(8, len(attempts))
