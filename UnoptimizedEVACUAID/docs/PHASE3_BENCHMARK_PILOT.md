@@ -7,7 +7,9 @@
 
 The user reported passing **nine of nine functional checks** on one non-experimental Android phone. This verifies the reported user-visible functions on that development setup, not the accuracy of timing boundaries, device-to-device consistency, feature completeness, or iRespond equivalence. An earlier GitHub Actions build verified `testDebugUnitTest`, both APK builds, and lint. It did **not** execute five-device research measurements.
 
-The existing benchmark collector offers six default diagnostics: `sos`, `alerts`, `contacts`, `map_readiness`, `route_overlay`, and `map_failure`. These **six diagnostics are not six approved research outcomes**. A separate file, `benchmarks/phase3-pilot.json`, selects four **candidate** tasks with two attempts each on one temporary test phone, giving **8 pilot attempts**. This config does not replace `benchmarks/config.json` or authorize data collection.
+The existing benchmark collector offers six default diagnostics: `sos`, `alerts`, `contacts`, `map_readiness`, `route_overlay`, and `map_failure`. These **six diagnostics are not six approved research outcomes**. The corrected `benchmarks/phase3-pilot.json` (protocol `evacuaid-phase3-pilot-v2`) follows the original manuscript task order: **SOS, Alerts, Evacuation Route Display, Evacuation Map Display**. It selects four existing diagnostic codes (`sos`, `alerts`, `route_overlay`, `map_readiness`) with two attempts each on one temporary test phone, giving **8 pilot attempts**. Contacts remains an additional app feature, not a primary benchmark. This config does not replace `benchmarks/config.json` or authorize data collection.
+
+**Correction log (November 5, 2026):** The earlier v1 pilot mistakenly substituted `contacts` for Route Display during iRespond-inspired planning. It has been replaced by the available `route_overlay` proxy. Earlier contacts timings are **not** route results. The new route proxy measures only synthetic route-line drawing; it does **not** include a real route lookup, network, location or destination selection. Do not treat it as an approved final Route Display measure.
 
 ## Candidate tasks and actual current timing markers
 
@@ -15,10 +17,10 @@ The existing benchmark collector offers six default diagnostics: `sos`, `alerts`
 | --- | --- | --- | --- |
 | **1. Simulated SOS response** (`sos`) | Initial pointer-down on the *Simulate SOS* button in the benchmark Services screen | First committed frame displaying the server's simulated SOS acknowledgment (or an unavailable result) | **Includes** network/server delay; synthetic coordinates only, not true phone GPS or actual dispatch. Pilot must verify the result is drawn, the server receives exactly one report, and errors are counted separately. |
 | **2. Emergency Alert Feed response** (`alerts`) | Initial pointer-down on *Fetch test alerts* | First committed frame showing the result viewport after HTTP retrieval | Before each timed trial, host resets server and pre-creates **one** simulated SOS, producing exactly three records. Verify all three records visible according to approved viewport/font size; do not equate successful HTTP fetch with visible completion. |
-| **3. Emergency Contacts display** (`contacts`) | Initial pointer-down on *Test contacts* | First committed frame displaying the local test-contact list | Three **non-callable sample** contacts only; no network or real call. May differ materially from iRespond contacts. Need adviser approval of workload and visibility rule. |
+| **3. Evacuation Route Display** (currently `route_overlay` **proxy only**) | Initial pointer-down on *Run route_overlay diagnostic* | First committed `MapView` frame after a synthetic route line is inserted | **DOES NOT establish** actual route generation time or an iRespond-like routing workflow. No GPS input, external service request, destination choice or map tiles are included. Must redesign/validate if formal Route Display is meant to include these. |
 | **4. Map and Location display** (currently `map_readiness` **proxy only**) | Initial pointer-down on *Run map_readiness diagnostic* | First `MapView` frame committed after the map is shown | **DOES NOT establish** GPS permission/current-location marker readiness, map-tile completion, or a comparable iRespond map. It is only a client-side initial-map diagnostic. Do not label or analyze it as the final fourth research task without redesign and pilot approval. |
 
-The map route-overlay and map-failure probes remain **supplementary diagnostic tasks**, not new primary study tasks. The route feature remains in the app, but its direct comparison to iRespond has not been validated. The public service's implementation and safety rules are outside this experiment.
+The `route_overlay` proxy is included solely to exercise the original third research task's display stage; the separate `map_failure` and `contacts` probes remain supplementary. Route requests and actual selection-to-route display are **not** measured by this fixture proxy. Direct comparisons to iRespond have not been validated. The public service's implementation and safety rules are outside this experiment.
 
 ### How to identify valid events
 
@@ -41,7 +43,8 @@ For `sos` and `alerts`, the observed interval includes network and backend time,
 - [ ] Confirm four final task names, exact initiating actions and visible-completion endpoints.
 - [ ] Decide whether the fourth task truly measures **map AND location**; implement and validate GPS/map-tile readiness if included, or retitle the fourth task honestly and obtain approval.
 - [ ] Decide how real phone GPS sharing will be handled; current SOS reports use synthetic coordinates.
-- [ ] Approve emergency-contact entries/workload and any call restrictions. Placeholder display is not iRespond equivalence.
+- [ ] Keep emergency-contact testing as an additional feature check; do not silently replace the manuscript's Route Display benchmark. Placeholder contacts are not iRespond equivalence.
+- [ ] Specify the third task's exact route workflow: destination selection, route request, line and distance shown; decide whether a controlled backend route fixture or live external route request is permissible. The current `route_overlay` timing **only** covers synthetic polyline display.
 - [ ] Obtain iRespond permission and verify each external workflow is safe, available and comparable; never automate a real emergency SOS.
 - [ ] Approve two functionally equivalent Android versions with documented treatment difference; baseline is currently a candidate, not frozen.
 - [ ] Approve five phones, five trials per task/version/phone, variant-order control, handling failed trials, and statistical plan. **200 planned primary attempts** = 5 × 2 × 4 × 5 only **if** the four tasks and both versions are approved.
@@ -52,4 +55,4 @@ For `sos` and `alerts`, the observed interval includes network and backend time,
 
 Added a separate provisional four-task pilot config and this plan, with an automated host-level test for count/reproducibility. No Kotlin runtime behavior, map renderer, server endpoint, unoptimized treatment or original manuscript was changed. Keep the existing six-task diagnostic config available for engineering.
 
-**Next actual implementation after the pilot:** build a defensible map-and-location end marker (or receive approval to measure only map initialization), instrument exactly the intended screen/task endpoints, and verify the resulting app on the actual experimental hardware.
+**Next actual implementation after the pilot:** replace the third task's synthetic line-draw proxy with an adviser-approved Route Display start/end marker if generation and destination selection are required; build a defensible map-display end marker (or receive approval to measure only map initialization); verify both endpoints and Apptim alignment on a phone before formal collection.
