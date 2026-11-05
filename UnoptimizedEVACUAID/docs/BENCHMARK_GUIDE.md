@@ -91,7 +91,7 @@ conditions. `planning_device_count` documents the provisional study plan; runs
 require an explicit physical serial and do not silently invent devices. Default
 six diagnostic cases include separate map readiness, overlay and failure probes;
 they are not six newly approved research outcomes. A separate Phase 3 pilot config
-contains only SOS, alerts, contacts and the map-readiness PROXY, with two trials
+contains SOS, alerts, a route-overlay PROXY and a map-readiness PROXY, with two trials
 each on one temporary phone (eight attempts), not the formal five-phone protocol. There is one unoptimized candidate and no approved optimized counterpart.
 
 ```powershell
@@ -202,3 +202,9 @@ server address; the normal debug APK does not contain `BenchmarkActivity`.
 See [PHASE3_BENCHMARK_PILOT.md](PHASE3_BENCHMARK_PILOT.md) for each start/end
 marker, interpretation limitations, device evidence checklist, and adviser
 approval gates. Do not modify the original manuscript before explicit approval.
+
+### November 5 correction: route is third research task
+
+The original study's task order is **SOS → Emergency Alert Feed → Evacuation Route Display → Evacuation Map Display**. An earlier Phase 3 config mistakenly substituted local `contacts` for route, but that was never an approved task replacement. The corrected `phase3-pilot.json` is now protocol `evacuaid-phase3-pilot-v2`, with `["sos", "alerts", "route_overlay", "map_readiness"]`. Keep the original six-task `config.json` as a separate engineering diagnostic plan.
+
+**Route caveat:** `route_overlay` currently times drawing an already supplied **synthetic line** on a map, not a destination selection or a real route network request. Therefore its elapsed time must be labeled **route-overlay proxy** and must not be reported as the final evacuation route generation-and-display result. Similarly, `map_readiness` is first-map-frame-only and is not proof of completed map tiles or GPS. Both endpoints require adviser approval and device validation. A contact-list display remains an additional feature test, not a primary research task. Results from v1 contacts cannot be relabeled as route results, and v1/v2 pilots must not be pooled.
