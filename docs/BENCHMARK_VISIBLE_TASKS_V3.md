@@ -66,3 +66,9 @@ Local validation: 10 unoptimized and 9 optimized Python host tests passed, inclu
 
 Reference for the rendering hook: https://github.com/osmdroid/osmdroid/blob/osmdroid-parent-6.1.20/osmdroid-android/src/main/java/org/osmdroid/views/MapView.java
 Reference for tile states: https://github.com/osmdroid/osmdroid/blob/osmdroid-parent-6.1.20/osmdroid-android/src/main/java/org/osmdroid/tileprovider/TileStates.java
+
+## GitHub validation completed
+
+Source commit `5174383cc9269bfc138b9654488e49c734b861f9` passed both Android matrix jobs: `testDebugUnitTest`, `assembleDebug`, `assembleBenchmark`, `assembleDebugAndroidTest`, `lintDebug`, and `lintBenchmark`. APKs and reports are attached to [Android build run 42048226288](https://github.com/mikumikudayoo/test/actions/runs/42048226288). Both host suites (19 tests total) and the eight-attempt pilot plan passed [host run 42048226263](https://github.com/mikumikudayoo/test/actions/runs/42048226263).
+
+Instrumentation tests were compiled, not executed on a device. No physical-phone timing or visual map/route acceptance result is claimed.
