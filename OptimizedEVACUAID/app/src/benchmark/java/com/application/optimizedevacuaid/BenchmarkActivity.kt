@@ -16,20 +16,25 @@ import com.application.optimizedevacuaid.ui.screens.*
 import com.application.optimizedevacuaid.ui.theme.UnoptimizedEVACUAIDTheme
 import kotlinx.coroutines.*
 
-/** Present ONLY in the profileable benchmark build. Never triggers an emergency action. */
+/** Present only in the benchmark build. Uses fixed test coordinates; never dispatches SOS. */
 class BenchmarkActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val task = intent.getStringExtra("task") ?: "sos"
         val sessionId = intent.getStringExtra("session_id") ?: "manual"
+        val timeoutMillis = intent.getLongExtra("timeout_ms", 25_000L).coerceIn(1_000L, 120_000L)
         configureMap(applicationContext)
         setContent {
-            val events = remember { TaskEvents() }
+            val events = remember { TaskEvents(sessionId) }
             DisposableEffect(events) { onDispose { events.close() } }
             UnoptimizedEVACUAIDTheme(themeMode = "Light", dynamicColor = false) {
                 Surface(Modifier.fillMaxSize()) {
-                    if (task in listOf("sos", "alerts", "contacts")) HelpScreen(events = events, sessionId = sessionId)
-                    else MapDiagnostic(task, events)
+                    when (task) {
+                        "sos", "alerts" -> HelpScreen(events = events, sessionId = sessionId)
+                        "map_readiness", "route_display", "route_overlay", "map_failure" ->
+                            MapDiagnostic(task, events, timeoutMillis)
+                        else -> Text("Unsupported benchmark task: $task. Update the runner/configuration.")
+                    }
                 }
             }
         }
@@ -37,47 +42,70 @@ class BenchmarkActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MapDiagnostic(task: String, events: TaskEvents) {
+private fun MapDiagnostic(task: String, events: TaskEvents, timeoutMillis: Long) {
     val scope = rememberCoroutineScope()
     var token by remember { mutableIntStateOf(0) }
     var pending by remember { mutableIntStateOf(0) }
     var showMap by remember { mutableStateOf(task != "map_readiness") }
     var busy by remember { mutableStateOf(false) }
+    var started by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf(false) }
     var road by remember { mutableStateOf<RouteResult.Success?>(null) }
+    val routeDisplay = task == "route_display"
     fun begin() {
         if (pending != 0) events.finish(pending, "cancelled", "superseded")
-        pending = events.begin(if (task == "live_routing") "live_request" else task)
+        pending = events.begin(task)
     }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Research diagnostics — primary map outcome pending adviser approval")
-        Button(enabled = !busy, onClick = {
+        Text("Research benchmark · fixed test location · no emergency dispatch")
+        Button(enabled = !busy && !started, onClick = {
             if (pending == 0) begin()
-            if (task == "live_routing") {
+            val request = pending
+            pending = 0
+            started = true // One attempt per activity; relaunch for the next trial.
+            if (routeDisplay) {
                 busy = true
                 scope.launch {
-                    val request = pending
+                    delay(timeoutMillis)
+                    events.finish(request, "timeout", "route_display_timeout")
+                }
+                scope.launch {
                     try {
-                        val result = OsrmRouteSource(UrlConnectionTransport("EVACUAID-benchmark/1.0"))
-                            .fetch(TaskFixtures.route.points.first(), TaskFixtures.route.points.last())
-                        events.finish(request, if (result is RouteResult.Success) "ok" else "unavailable", "request_complete")
+                        val result = withTimeout(timeoutMillis) {
+                            OsrmRouteSource(UrlConnectionTransport("EVACUAID-benchmark/1.0"))
+                                .fetch(TaskFixtures.route.points.first(), TaskFixtures.route.points.last())
+                        }
                         road = result as? RouteResult.Success
                         failure = road == null
-                        token = events.begin("live_route_overlay")
+                        token = request // Keep ONE token from tap through returned route + rendered information.
+                        if (failure) events.finish(request, "unavailable", "route_unavailable")
+                    } catch (_: TimeoutCancellationException) {
+                        failure = true
+                        events.finish(request, "timeout", "route_request_timeout")
                     } catch (cancelled: CancellationException) {
-                        events.finish(request, "cancelled", "request_cancelled"); throw cancelled
-                    } finally { busy = false; pending = 0 }
+                        events.finish(request, "cancelled", "request_cancelled")
+                        throw cancelled
+                    } catch (_: Exception) {
+                        failure = true
+                        events.finish(request, "unavailable", "route_request_failed")
+                    } finally { busy = false }
                 }
             } else {
-                token = pending; pending = 0; showMap = true
-                failure = task == "map_failure"
+                token = request; showMap = true; failure = task == "map_failure"
             }
-        }, modifier = Modifier.semantics { contentDescription = "task_$task" }.taskTouch { if (!busy) begin() }) {
-            Text("Run $task diagnostic")
+        }, modifier = Modifier.semantics { contentDescription = "task_$task" }
+            .taskTouch { if (!busy && !started) begin() }) {
+            Text(when (task) {
+                "route_display" -> "Route Display"
+                "map_readiness" -> "Evacuation Map Display"
+                else -> "Run $task diagnostic"
+            })
         }
+        if (busy) Text("Retrieving route…")
         if (showMap) MapScreen(Modifier.weight(1f), events = events, fixture = true,
             readyToken = if (task == "map_readiness") token else 0,
             fixtureToken = if (task == "map_readiness") 0 else token,
-            fixtureFailure = failure, diagnosticRoute = road, liveDiagnostic = task == "live_routing")
+            fixtureFailure = failure, diagnosticRoute = road, liveDiagnostic = routeDisplay,
+            renderTiles = task == "map_readiness" || routeDisplay, timeoutMillis = timeoutMillis)
     }
 }

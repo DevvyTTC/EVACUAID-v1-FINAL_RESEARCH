@@ -1,5 +1,5 @@
 {
-  "protocol_version": "evacuaid-phase3-pilot-v2",
+  "protocol_version": "evacuaid-visible-tasks-v3",
   "approval_status": "PILOT ONLY - not approved for formal research or iRespond comparison",
   "purpose": "Temporary development phone: verify four original research-task proxies (SOS, alerts, route display, map display); no experimental data collection",
   "planning_device_count": 1,
@@ -10,7 +10,7 @@
   "tasks": [
     "sos",
     "alerts",
-    "route_overlay",
+    "route_display",
     "map_readiness"
   ],
   "variants": [
@@ -20,11 +20,11 @@
       "activity": "com.application.optimizedevacuaid.BenchmarkActivity"
     }
   ],
-  "primary_map_outcome": "NOT VALIDATED - map_readiness measures only first MapView frame; GPS indicator and tile completion excluded",
+  "primary_map_outcome": "NOT VALIDATED ON DEVICE - all viewport tiles current, then frame commit; GPS excluded",
   "fixture_version": "evacuaid-simulation-v1",
   "timeout_seconds": 30,
   "research_backend_control_url": "http://127.0.0.1:8000",
   "backend_workloads": "Each sos trial starts with 2 seed alerts; each alerts trial resets to 2 then creates 1 test SOS outside timing",
-  "external_comparator": "iRespond NOT run automatically: requires separate safe equivalence/authorization pilot",
-  "primary_route_outcome": "NOT VALIDATED - route_overlay draws a synthetic route line without live route generation; only a provisional route-display proxy"
+  "primary_route_outcome": "NOT VALIDATED ON DEVICE - tap with fixed test location available, live route retrieval, polyline and distance information frame commit",
+  "tile_cache_policy": "existing cache retained; cold_process is NOT cold tile cache; record/cache-match before formal comparison"
 }

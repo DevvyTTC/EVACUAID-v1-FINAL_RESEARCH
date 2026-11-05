@@ -1,4 +1,4 @@
-name: Unoptimized EVACUAID build and tests
+name: EVACUAID variants build and tests
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - codex/evacuaid-shared-server-variants
     paths:
       - 'UnoptimizedEVACUAID/**'
+      - 'OptimizedEVACUAID/**'
       - '.github/workflows/unoptimized-build.yml'
   workflow_dispatch:
 
@@ -15,6 +16,10 @@ permissions:
 jobs:
   build-and-test:
     name: Android debug, benchmark, unit tests and lint
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [UnoptimizedEVACUAID, OptimizedEVACUAID]
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -44,22 +49,22 @@ jobs:
       - name: Record toolchain versions
         run: |
           java -version
-          cd UnoptimizedEVACUAID
+          cd "${{ matrix.project }}"
           chmod +x ./gradlew
           ./gradlew --version
 
       - name: Unit tests, builds, and lint
-        working-directory: UnoptimizedEVACUAID
+        working-directory: ${{ matrix.project }}
         run: |
-          ./gradlew --stacktrace --no-daemon -PbuildId="${GITHUB_SHA}" testDebugUnitTest assembleDebug assembleBenchmark lintDebug lintBenchmark
+          ./gradlew --stacktrace --no-daemon -PbuildId="${GITHUB_SHA}" testDebugUnitTest assembleDebug assembleBenchmark assembleDebugAndroidTest lintDebug lintBenchmark
 
       - name: Upload build reports and APKs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: unoptimized-validation-${{ github.sha }}
+          name: ${{ matrix.project }}-validation-${{ github.sha }}
           if-no-files-found: warn
           path: |
-            UnoptimizedEVACUAID/app/build/reports/**
-            UnoptimizedEVACUAID/app/build/test-results/**
-            UnoptimizedEVACUAID/app/build/outputs/**/*.apk
+            ${{ matrix.project }}/app/build/reports/**
+            ${{ matrix.project }}/app/build/test-results/**
+            ${{ matrix.project }}/app/build/outputs/**/*.apk

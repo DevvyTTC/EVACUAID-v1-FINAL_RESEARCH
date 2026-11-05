@@ -21,7 +21,7 @@ from pathlib import Path
 FIELDS = ["device_id", "session_id", "android_version", "device_model", "variant", "application_id", "task",
           "trial", "test_order", "start_mode", "compilation_mode", "elapsed_ms", "status", "build_id",
           "endpoint", "start_ns", "end_ns", "utc", "fixture", "details"]
-TASKS = {"sos", "alerts", "contacts", "map_readiness", "route_overlay", "map_failure", "live_routing"}
+TASKS = {"sos", "alerts", "map_readiness", "route_display", "route_overlay", "map_failure"}
 
 
 def load_config(path):
@@ -30,6 +30,8 @@ def load_config(path):
         raise ValueError("trials_per_task must be positive")
     if not config["tasks"] or not set(config["tasks"]) <= TASKS:
         raise ValueError("Unknown or empty task list")
+    if not 3 <= config["timeout_seconds"] <= 120:
+        raise ValueError("timeout_seconds must be between 3 and 120")
     if config["start_mode"] not in {"cold_process", "warm_process"}:
         raise ValueError("Use cold_process or warm_process")
     if config["compilation_mode"] not in {"speed", "verify"}:
@@ -81,6 +83,17 @@ def parse_events(log):
         except (ValueError, TypeError):
             continue
     return result
+
+
+def validate_completion(event, task, session_id):
+    """An older APK's first-frame/fixture event cannot satisfy a v3 outcome."""
+    if event.get("protocol") != 3 or event.get("session_id") != session_id:
+        return "instrumentation_mismatch"
+    expected = {"map_readiness": "map_tiles_frame_commit",
+                "route_display": "route_display_frame_commit"}
+    if event.get("status") == "ok" and task in expected and event.get("endpoint") != expected[task]:
+        return "endpoint_mismatch"
+    return event["status"]
 
 
 def prepare_research_backend(config, session_id, task):
@@ -158,7 +171,7 @@ def collect(args, config):
         writer.writeheader()
         for attempt in attempts:
             variant, task = attempt["variant"], attempt["task"]
-            session_id = "D" + hashlib.sha256(args.device.encode()).hexdigest()[:10] + "-T" + str(attempt["trial"]) + "-" + task
+            session_id = "D" + hashlib.sha256(args.device.encode()).hexdigest()[:10] + "-T" + str(attempt["trial"]) + "-" + task + "-" + str(time.time_ns())
             row = dict.fromkeys(FIELDS, "")
             row.update(metadata)
             row.update(device_id=args.device, session_id=session_id, variant=variant["name"], application_id=variant["application_id"],
@@ -178,7 +191,8 @@ def collect(args, config):
                     adb("shell", "am", "start", "-W", "-n", pkg + "/" + variant["activity"], "--es", "task", task, "--es", "session_id", session_id)
                 adb("logcat", "-c")
                 launch = adb("shell", "am", "start", "-W", "-n", pkg + "/" + variant["activity"],
-                             "--activity-clear-top", "--es", "task", task, "--es", "session_id", session_id)
+                             "--activity-clear-top", "--es", "task", task, "--es", "session_id", session_id,
+                             "--el", "timeout_ms", str(int((config["timeout_seconds"] - 2) * 1000)))
                 (out / (prefix + "-launch.txt")).write_text(launch, encoding="utf-8")
                 if "Error" in launch:
                     raise RuntimeError(launch)
@@ -197,12 +211,14 @@ def collect(args, config):
                 adb("shell", "input", "tap", str(position[0]), str(position[1]))
                 deadline = time.monotonic() + config["timeout_seconds"]
                 events, log = [], ""
-                expected = "live_request" if task == "live_routing" else task
+                expected = task
                 while time.monotonic() < deadline:
                     log = adb("logcat", "-d", "-v", "brief", "EVACUAID_BENCH:I", "*:S")
                     events = [e for e in parse_events(log) if e["task"] == expected and e.get("application_id") == pkg]
-                    overlay_complete = any(e["task"] == "live_route_overlay" for e in parse_events(log))
-                    if events and (task != "live_routing" or overlay_complete):
+                    # Ignore events explicitly belonging to an earlier attempt. Legacy APKs are
+                    # retained below as instrumentation_mismatch, never counted as successes.
+                    events = [e for e in events if e.get("session_id") in (None, session_id)]
+                    if events:
                         break
                     time.sleep(0.1)
                 (out / (prefix + ".log")).write_text(log, encoding="utf-8")
@@ -211,18 +227,29 @@ def collect(args, config):
                     event = events[0]
                     for field in ("elapsed_ms", "status", "build_id", "endpoint", "start_ns", "end_ns", "fixture"):
                         row[field] = event.get(field, "")
-                    if event.get("variant") != variant["name"]:
+                    row["status"] = validate_completion(event, task, session_id)
+                    if row["status"] in {"instrumentation_mismatch", "endpoint_mismatch"}:
+                        row["details"] = "Rebuild/reinstall the v3 benchmark APK; this event cannot satisfy the configured outcome"
+                    elif event.get("variant") != variant["name"]:
                         row["status"] = "variant_mismatch"
                     elif event.get("build_id") == "local-unversioned":
                         row["status"] = "unversioned_build"
-                    if task == "live_routing" and not any(e["task"] == "live_route_overlay" for e in parse_events(log)):
-                        row["details"] = "Request completed, overlay event missing; inspect saved events"
                 elif len(events) > 1:
                     row["status"] = "ambiguous_events"
                 else:
                     row["details"] = "No matching completion event; do not discard this trial"
             except Exception as exc:
                 row["details"] = f"{type(exc).__name__}: {exc}"
+            if row["status"] != "ok":
+                # Keep app/system diagnostics even if setup or the task button failed.
+                try:
+                    (out / (prefix + "-failure.log")).write_text(
+                        adb("logcat", "-d", "-t", "1000"), encoding="utf-8")
+                    remote = "/data/local/tmp/evacuaid-failure.png"
+                    adb("shell", "screencap", "-p", remote)
+                    adb("pull", remote, str(out / (prefix + "-failure.png")))
+                except Exception:
+                    pass  # Evidence capture must never drop the scheduled CSV row.
             writer.writerow(row)
             handle.flush()
     print(out / "trials.csv")

@@ -26,9 +26,10 @@ private data class ResearchResult(
     val status: String, val token: Int
 )
 
-/** Contacts are local fixtures; SOS and alerts use the shared test backend. */
+/** SOS and alerts use the shared test backend; routes are displayed on the map. */
 @Composable
-fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessionId: String = "manual") {
+fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessionId: String = "manual",
+               openRoute: (() -> Unit)? = null) {
     val backend = remember { ResearchBackend() }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
@@ -49,7 +50,7 @@ fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessio
                 result = when (task) {
                     "sos" -> ResearchResult(task, backend.submitSimulatedSos(sessionId), emptyList(), "ok", token)
                     "alerts" -> ResearchResult(task, "Latest research alerts from test server", backend.fetchAlerts(sessionId), "ok", token)
-                    else -> ResearchResult(task, "Sample contacts — no real calls are placed", TaskFixtures.contacts(), "ok", token)
+                    else -> error("Unsupported service task: $task")
                 }
             } catch (cancelled: CancellationException) {
                 events?.finish(token, "cancelled", "request_cancelled")
@@ -66,7 +67,7 @@ fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessio
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Services", style = MaterialTheme.typography.headlineSmall)
         Text("Research simulation only. Synthetic coordinates are sent to the test backend for SOS. No emergency services are notified.")
-        listOf("sos" to "Simulate SOS", "alerts" to "Fetch test alerts", "contacts" to "Test contacts").forEach { (id, title) ->
+        listOf("sos" to "Simulate SOS", "alerts" to "Fetch test alerts").forEach { (id, title) ->
             Button(
                 enabled = !busy,
                 onClick = { launchTask(id) },
@@ -78,6 +79,9 @@ fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessio
                         }
                     }
             ) { Text(title) }
+        }
+        openRoute?.let { navigate ->
+            Button(onClick = navigate, modifier = Modifier.fillMaxWidth()) { Text("Route Display") }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (visible != null) {

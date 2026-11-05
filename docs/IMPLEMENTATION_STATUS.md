@@ -1,3 +1,5 @@
+> Current benchmark instructions: [Visible tasks v3](BENCHMARK_VISIBLE_TASKS_V3.md). Contacts and earlier map/route proxy instructions below are superseded. Rebuild and reinstall the benchmark APK.
+
 # EVACUAID implementation handoff — 2026-11-02
 
 ## Versioned status

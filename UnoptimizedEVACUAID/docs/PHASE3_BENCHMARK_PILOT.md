@@ -1,3 +1,5 @@
+> Current benchmark instructions: [Visible tasks v3](../../docs/BENCHMARK_VISIBLE_TASKS_V3.md). Contacts and earlier map/route proxy instructions below are superseded. Rebuild and reinstall the benchmark APK.
+
 # Phase 3 — EVACUAID benchmark pilot (provisional)
 
 **Date:** November 3, 2026. **Status:** pilot preparation only. Not approved for formal data gathering.  

@@ -17,11 +17,11 @@ import com.application.optimizedevacuaid.core.TaskTimer
 import org.json.JSONObject
 
 /** Diagnostic builds only. Logging ends AFTER the measured timestamp is captured. */
-class TaskEvents {
+class TaskEvents(private val sessionId: String = "manual") {
     private val names = mutableMapOf<Int, String>()
     private val timer = TaskTimer(SystemClock::elapsedRealtimeNanos) { m ->
         names.remove(m.id)?.let { Trace.endAsyncSection(it, m.id) }
-        Log.i("EVACUAID_BENCH", JSONObject().put("event_id", m.id).put("task", m.task)
+        Log.i("EVACUAID_BENCH", JSONObject().put("session_id", sessionId).put("protocol", 3).put("event_id", m.id).put("task", m.task)
             .put("start_ns", m.startNanos).put("end_ns", m.endNanos).put("elapsed_ms", m.elapsedMillis)
             .put("status", m.status).put("endpoint", m.endpoint)
             .put("application_id", BuildConfig.APPLICATION_ID).put("build_id", BuildConfig.BUILD_ID)

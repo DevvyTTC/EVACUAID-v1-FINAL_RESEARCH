@@ -37,12 +37,21 @@ fun distanceLabel(origin: Coordinate?, end: Coordinate, road: Double? = null): S
     return String.format(Locale.US, "Straight-line distance: %.2f km", origin.distanceTo(end) / 1000)
 }
 
-/** A draw callback is NOT proof that tiles arrived or that pixels reached the display. */
+/** osmdroid renders overlays in dispatchDraw, not View.onDraw. */
 class DiagnosticMapView(context: Context) : MapView(context) {
     var afterNextDraw: (() -> Unit)? = null
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
+    var afterTilesDraw: (() -> Unit)? = null
+    override fun dispatchDraw(canvas: Canvas) {
+        // Do not accept counts left over from an earlier frame if drawing fails.
+        if (afterTilesDraw != null) overlayManager.tilesOverlay?.tileStates?.initialiseLoop()
+        super.dispatchDraw(canvas)
         afterNextDraw?.let { callback -> afterNextDraw = null; callback() }
+        val tiles = overlayManager.tilesOverlay
+        val states = tiles?.tileStates
+        if (tiles?.isEnabled == true && states != null && states.isDone &&
+            tilesReady(states.total, states.upToDate)) {
+            afterTilesDraw?.let { callback -> afterTilesDraw = null; callback() }
+        }
     }
 }
 
@@ -52,7 +61,8 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
               requestPermission: () -> Unit = {}, events: TaskEvents? = null, readyToken: Int = 0,
               fixture: Boolean = false, fixtureFailure: Boolean = false, fixtureToken: Int = 0,
               routeSource: RouteSource? = null, diagnosticRoute: RouteResult.Success? = null,
-              liveDiagnostic: Boolean = false) {
+              liveDiagnostic: Boolean = false, renderTiles: Boolean = !fixture,
+              timeoutMillis: Long = 25_000L) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
@@ -77,7 +87,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
             setMultiTouchControls(true)
             controller.setZoom(15.5)
             controller.setCenter(GeoPoint(14.3900, 121.0430)) // Viewport only, never a user fix.
-            if (fixture) { setUseDataConnection(false); overlayManager.tilesOverlay?.isEnabled = false }
+            if (!renderTiles) { setUseDataConnection(false); overlayManager.tilesOverlay?.isEnabled = false }
         }
     }
     val userMarker = remember(map) { Marker(map).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) } }
@@ -108,12 +118,23 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         if (resumed) map.onResume()
         onDispose {
             routing.close(); lifecycle.removeObserver(observer)
-            map.afterNextDraw = null; map.onPause(); map.onDetach()
+            map.afterNextDraw = null; map.afterTilesDraw = null; map.onPause(); map.onDetach()
         }
     }
     LaunchedEffect(map, readyToken) {
-        map.afterNextDraw = { events?.afterDraw(map, readyToken, endpoint = "map_ui_frame_commit") }
+        if (readyToken == 0) return@LaunchedEffect
+        map.afterTilesDraw = {
+            events?.afterDraw(map, readyToken, endpoint = "map_tiles_frame_commit")
+        }
         map.invalidate()
+        try {
+            kotlinx.coroutines.delay(timeoutMillis)
+            val states = map.overlayManager.tilesOverlay?.tileStates
+            events?.finish(readyToken,
+                if (states != null && tilesReady(states.total, states.upToDate)) "timeout_frame_commit"
+                else if ((states?.upToDate ?: 0) == 0) "timeout_blank_map" else "timeout_incomplete_map",
+                "map_tiles_timeout")
+        } finally { map.afterTilesDraw = null }
     }
     LaunchedEffect(origin, center?.id, visible, resumed) {
         if (!fixture) {
@@ -133,24 +154,30 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         map.invalidate()
     }
     LaunchedEffect(currentRoad, fixtureToken, fixtureFailure, diagnosticRoute) {
-        val road = if (fixture && fixtureToken != 0 && !fixtureFailure) diagnosticRoute ?: TaskFixtures.route
+        val road = if (fixture && fixtureToken != 0 && !fixtureFailure) diagnosticRoute ?: if (!liveDiagnostic) TaskFixtures.route else null
             else currentRoad
         if (road == null) map.overlays.remove(line)
         else {
             line.setPoints(road.points.map { it.geoPoint() })
             if (!map.overlays.contains(line)) map.overlays.add(line)
+            if (fixture && map.width > 0 && map.height > 0) {
+                map.zoomToBoundingBox(org.osmdroid.util.BoundingBox.fromGeoPoints(road.points.map { it.geoPoint() }), false, 64)
+            }
         }
-        if (fixtureToken != 0) map.afterNextDraw = {
+        if (fixtureToken != 0 && (road != null || fixtureFailure)) map.afterNextDraw = {
             events?.afterDraw(map, fixtureToken, if (fixtureFailure) "unavailable" else "ok",
-                if (fixtureFailure) "map_failure_frame_commit" else if (liveDiagnostic) "live_overlay_frame_commit" else "fixture_overlay_frame_commit")
+                if (fixtureFailure) "map_failure_frame_commit" else if (liveDiagnostic) "route_display_frame_commit" else "fixture_overlay_frame_commit")
         }
         map.invalidate()
     }
     Box(modifier.fillMaxSize()) {
         AndroidView(factory = { map }, modifier = Modifier.fillMaxSize())
         if (fixture) {
-            Text(if (fixtureFailure) "Route unavailable — diagnostic fixture" else if (liveDiagnostic)
-                "Live routing diagnostic — road access and safety unverified" else "Synthetic drawing fixture — not a road route",
+            Text(if (fixtureFailure) "Route unavailable — no route displayed" else if (liveDiagnostic)
+                diagnosticRoute?.let { "Route Display · " + distanceLabel(null, it.points.last(), it.distanceMeters) +
+                    " · Fixed test origin; safety unverified" } ?: "Fixed test location ready — tap Route Display"
+                else if (renderTiles) "Evacuation Map Display · OpenStreetMap contributors"
+                else "Synthetic drawing fixture — not a road route",
                 modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
         } else {
             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

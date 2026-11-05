@@ -12,8 +12,6 @@ class BenchmarkTaskTest {
     @Test fun fixturesHaveStableUniqueIdentitiesAndNoCallableNumbers() {
         assertEquals(TaskFixtures.alerts(), TaskFixtures.alerts())
         assertEquals(3, TaskFixtures.alerts().map { it.id }.distinct().size)
-        assertEquals(3, TaskFixtures.contacts().map { it.id }.distinct().size)
-        assertTrue(TaskFixtures.contacts().all { it.detail.contains("no callable number") })
     }
     @Test fun timingUsesInjectedClockAndFinishesOnlyOnce() {
         var now = 1_000_000L

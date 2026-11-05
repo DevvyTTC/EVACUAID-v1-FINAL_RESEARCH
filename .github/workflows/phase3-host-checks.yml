@@ -6,6 +6,8 @@ on:
       - codex/evacuaid-shared-server-variants
     paths:
       - 'UnoptimizedEVACUAID/benchmarks/**'
+      - 'OptimizedEVACUAID/benchmarks/**'
+      - 'benchmarks/**'
       - '.github/workflows/phase3-host-checks.yml'
   workflow_dispatch:
 
@@ -30,6 +32,10 @@ jobs:
         working-directory: UnoptimizedEVACUAID
         run: python -m unittest discover -s benchmarks -p 'test_*.py' -v
 
+      - name: Run optimized benchmark host unit tests
+        working-directory: OptimizedEVACUAID
+        run: python -m unittest discover -s benchmarks -p 'test_*.py' -v
+
       - name: Generate pilot plan, without executing any device task
         working-directory: UnoptimizedEVACUAID
         run: |
@@ -41,7 +47,7 @@ jobs:
           assert "PILOT ONLY" in report["approval_status"]
           attempts = report["schedule"]
           assert len(attempts) == 8, len(attempts)
-          assert {x["task"] for x in attempts} == {"sos", "alerts", "route_overlay", "map_readiness"}
+          assert {x["task"] for x in attempts} == {"sos", "alerts", "route_display", "map_readiness"}
           assert {x["variant"]["name"] for x in attempts} == {"unoptimized-candidate"}
           print("Phase 3 pilot PLAN ONLY validated: 8 attempts, 4 tasks, 1 candidate, no real SOS.")
           PY

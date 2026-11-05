@@ -1,5 +1,5 @@
 {
-  "protocol_version": "evacuaid-shared-backend-paired-pilot-v1",
+  "protocol_version": "evacuaid-visible-tasks-v3",
   "approval_status": "PILOT ONLY; not yet validated on physical devices",
   "planning_device_count": 5,
   "trials_per_task": 5,
@@ -9,7 +9,7 @@
   "tasks": [
     "sos",
     "alerts",
-    "contacts",
+    "route_display",
     "map_readiness"
   ],
   "variants": [
@@ -26,6 +26,8 @@
   ],
   "research_backend_control_url": "http://127.0.0.1:8000",
   "fixture_version": "evacuaid-simulation-v1",
-  "primary_map_outcome": "MapView first frame only; not tile completion nor GPS accuracy",
-  "timeout_seconds": 30
+  "primary_map_outcome": "NOT VALIDATED ON DEVICE - all viewport tiles current, then frame commit; GPS excluded",
+  "timeout_seconds": 30,
+  "primary_route_outcome": "NOT VALIDATED ON DEVICE - tap with fixed test location available, live route retrieval, polyline and distance information frame commit",
+  "tile_cache_policy": "existing cache retained; cold_process is NOT cold tile cache; record/cache-match before formal comparison"
 }

@@ -81,7 +81,7 @@ fun EvacuaidApp(permission: LocationPermission, requestPermission: () -> Unit,
             val modifier = Modifier.padding(padding)
             when (destination) {
                 AppDestinations.MAP -> MapScreen(modifier, permission, requestPermission, events, mapToken)
-                AppDestinations.HELP -> HelpScreen(modifier, events)
+                AppDestinations.HELP -> HelpScreen(modifier, events, openRoute = { destination = AppDestinations.MAP })
                 AppDestinations.SETTINGS -> SettingsScreen(modifier, theme, onTheme)
             }
         }
