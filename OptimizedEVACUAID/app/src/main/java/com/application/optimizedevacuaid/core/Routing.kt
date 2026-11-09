@@ -55,8 +55,8 @@ class UrlConnectionTransport(private val userAgent: String) : RouteTransport {
 
 class OsrmRouteSource(private val transport: RouteTransport,
                       private val endpoints: List<String> = listOf(
-                          "https://router.project-osrm.org/route/v1/driving/",
-                          "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
+                          // The routed-foot instance selects pedestrian data; driving is the OSRM API label.
+                          "https://routing.openstreetmap.de/routed-foot/route/v1/driving/"
                       )) : RouteSource {
     override suspend fun fetch(start: Coordinate, end: Coordinate): RouteResult = withContext(Dispatchers.IO) {
         if (!start.valid || !end.valid) return@withContext RouteResult.Unavailable
@@ -148,3 +148,4 @@ class RouteController(private val scope: CoroutineScope, private val source: Rou
     }
     fun close() { generation++; job?.cancel(); mutableState.value = RouteState.Hidden }
 }
+

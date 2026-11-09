@@ -49,6 +49,25 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(20, len(rows))
             self.assertTrue(all(r["status"] == "setup_error" and r["elapsed_ms"] == "" for r in rows))
 
+    def test_phase3_pilot_has_four_provisional_tasks_and_eight_attempts(self):
+        pilot = load_config(Path(__file__).with_name("phase3-pilot.json"))
+        self.assertEqual(["sos", "alerts", "route_display", "map_readiness"], pilot["tasks"])
+        self.assertEqual(1, pilot["planning_device_count"])
+        self.assertEqual(2, pilot["trials_per_task"])
+        self.assertIn("PILOT ONLY", pilot["approval_status"])
+        self.assertIn("NOT VALIDATED", pilot["primary_map_outcome"])
+        self.assertNotIn("contacts", pilot["tasks"])
+        self.assertIn("NOT VALIDATED", pilot["primary_route_outcome"])
+        self.assertEqual("evacuaid-visible-tasks-v3", pilot["protocol_version"])
+        self.assertNotIn("map_failure", pilot["tasks"])
+        attempts = schedule(pilot, "temporary-phone-1")
+        self.assertEqual(8, len(attempts))
+        self.assertEqual(attempts, schedule(pilot, "temporary-phone-1"))
+        for task in pilot["tasks"]:
+            self.assertEqual(2, sum(row["task"] == task for row in attempts))
+        self.assertTrue(all(row["variant"]["name"] == "optimized-candidate" for row in attempts))
+
+
     def test_old_apk_and_wrong_endpoint_cannot_pass(self):
         e = {"task": "map_readiness", "status": "ok", "endpoint": "map_ui_frame_commit"}
         self.assertEqual("instrumentation_mismatch", validate_completion(e, "map_readiness", "new"))
@@ -114,3 +133,4 @@ class RunnerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

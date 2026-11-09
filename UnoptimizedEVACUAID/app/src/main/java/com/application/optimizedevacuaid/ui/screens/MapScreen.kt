@@ -32,7 +32,7 @@ import java.util.Locale
 fun Coordinate.geoPoint() = GeoPoint(latitude, longitude)
 fun GeoPoint.coordinate() = Coordinate(latitude, longitude)
 fun distanceLabel(origin: Coordinate?, end: Coordinate, road: Double? = null): String {
-    if (road != null) return String.format(Locale.US, "Road distance: %.2f km (last route)", road / 1000)
+    if (road != null) return String.format(Locale.US, "Walking distance: %.2f km (last route)", road / 1000)
     if (origin == null) return "Distance unavailable — no current location"
     return String.format(Locale.US, "Straight-line distance: %.2f km", origin.distanceTo(end) / 1000)
 }
@@ -173,7 +173,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
     Box(modifier.fillMaxSize()) {
         AndroidView(factory = { map }, modifier = Modifier.fillMaxSize())
         if (fixture) {
-            Text(if (fixtureFailure) "Route unavailable — no route displayed" else if (liveDiagnostic)
+            Text(if (fixtureFailure) "Walking route unavailable — no route displayed" else if (liveDiagnostic)
                 diagnosticRoute?.let { "Route Display · " + distanceLabel(null, it.points.last(), it.distanceMeters) +
                     " · Fixed test origin; safety unverified" } ?: "Fixed test location ready — tap Route Display"
                 else if (renderTiles) "Evacuation Map Display · OpenStreetMap contributors"
@@ -209,9 +209,9 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
                     Text(when (routeState) {
                         RouteState.Hidden -> "Route hidden"
                         RouteState.NeedsLocation -> "Route needs a recent location and a selected center"
-                        RouteState.Loading -> "Requesting road route…"
-                        RouteState.Unavailable -> "Road route unavailable. Check connectivity or try again."
-                        is RouteState.Ready -> "Road route received; road safety and access are not verified."
+                        RouteState.Loading -> "Requesting walking route…"
+                        RouteState.Unavailable -> "Walking route unavailable. Check connectivity or try again."
+                        is RouteState.Ready -> "Walking route received; road safety and access are not verified."
                     })
                     Text("Prototype center data. Opening status is unverified.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -239,3 +239,4 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         }
     }
 }
+
