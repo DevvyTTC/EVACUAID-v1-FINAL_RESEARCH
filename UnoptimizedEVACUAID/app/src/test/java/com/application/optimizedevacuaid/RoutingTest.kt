@@ -37,10 +37,32 @@ class RoutingTest {
             assertSame(RouteResult.Unavailable, OsrmRouteSource(transport).fetch(origin, end))
         }
     }
-    @Test fun secondaryServiceCanRecover() = runTest {
-        var calls = 0
-        val result = OsrmRouteSource(RouteTransport { calls++; HttpResponse(if (calls == 1) 503 else 200, valid) }).fetch(origin, end)
-        assertTrue(result is RouteResult.Success); assertEquals(2, calls)
+    @Test fun defaultWalkingServiceDoesNotFallBack() = runTest {
+        val urls = mutableListOf<String>()
+        val transport = RouteTransport { url ->
+            urls.add(url)
+            HttpResponse(503, "")
+        }
+
+        assertSame(RouteResult.Unavailable, OsrmRouteSource(transport).fetch(origin, end))
+        assertEquals(1, urls.size)
+        assertTrue(urls.single().startsWith("https://routing.openstreetmap.de/routed-foot/"))
+    }
+
+    @Test fun explicitlyConfiguredSecondaryServiceCanRecover() = runTest {
+        val primary = "https://primary.example/route/"
+        val secondary = "https://secondary.example/route/"
+        val urls = mutableListOf<String>()
+        val transport = RouteTransport { url ->
+            urls.add(url)
+            if (url.startsWith(primary)) HttpResponse(503, "") else HttpResponse(200, valid)
+        }
+
+        val result = OsrmRouteSource(transport, listOf(primary, secondary)).fetch(origin, end)
+        assertTrue(result is RouteResult.Success)
+        assertEquals(2, urls.size)
+        assertTrue(urls[0].startsWith(primary))
+        assertTrue(urls[1].startsWith(secondary))
     }
     @Test fun cancellationIsRethrownWithoutFallback() = runTest {
         var calls = 0
@@ -97,3 +119,4 @@ class RoutingTest {
         println("BASELINE_ROUTE_REPLAY input_updates=40 hidden_updates=20 visible_requests=${c.requestCount}")
     }
 }
+

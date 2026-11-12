@@ -236,3 +236,11 @@ Emergency Contacts is out of scope. Preserve previous driving results and use a 
                  }
 
 ~~~
+
+## Windows build follow-up
+
+The first local build used the health-check path in the Gradle property. Set the property to the server origin, such as http://192.168.1.6:8000. Use /health in the browser to check reachability.
+
+After the URL correction, unoptimized Kotlin compilation succeeded and the Android unit test task reported 25 passing tests and one failure. The previous secondaryServiceCanRecover test used a fake transport and assumed two default endpoints. The walking change configured a single pedestrian endpoint.
+
+Updated both RoutingTest.kt files to exercise explicitly supplied fallback endpoints with a fake transport and verify that the default pedestrian configuration returns Unavailable after a single failed request. Production routing code is unaffected by this follow-up. Both test files were checked for identical content. The corrected Android tests and APK builds still need to run on Windows.
