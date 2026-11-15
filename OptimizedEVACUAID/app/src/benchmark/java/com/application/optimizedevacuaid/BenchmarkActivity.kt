@@ -25,7 +25,7 @@ class BenchmarkActivity : ComponentActivity() {
         val timeoutMillis = intent.getLongExtra("timeout_ms", 25_000L).coerceIn(1_000L, 120_000L)
         configureMap(applicationContext)
         setContent {
-            val events = remember { TaskEvents(sessionId) }
+            val events = remember { TaskEvents(sessionId, apptimMarks = true) }
             DisposableEffect(events) { onDispose { events.close() } }
             UnoptimizedEVACUAIDTheme(themeMode = "Light", dynamicColor = false) {
                 Surface(Modifier.fillMaxSize()) {
@@ -46,6 +46,7 @@ private fun MapDiagnostic(task: String, events: TaskEvents, timeoutMillis: Long)
     val scope = rememberCoroutineScope()
     var token by remember { mutableIntStateOf(0) }
     var pending by remember { mutableIntStateOf(0) }
+    // For Map Display, mount the map only after the timed action. Activity startup is outside the interval.
     var showMap by remember { mutableStateOf(task != "map_readiness") }
     var busy by remember { mutableStateOf(false) }
     var started by remember { mutableStateOf(false) }
@@ -73,7 +74,7 @@ private fun MapDiagnostic(task: String, events: TaskEvents, timeoutMillis: Long)
                     try {
                         val result = withTimeout(timeoutMillis) {
                             OsrmRouteSource(UrlConnectionTransport("EVACUAID-benchmark/1.0"))
-                                .fetch(TaskFixtures.route.points.first(), TaskFixtures.route.points.last())
+                                .fetch(TaskFixtures.walkingOrigin, TaskFixtures.walkingDestination)
                         }
                         road = result as? RouteResult.Success
                         failure = road == null

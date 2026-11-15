@@ -15,11 +15,26 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.application.optimizedevacuaid.BuildConfig
 import com.application.optimizedevacuaid.core.TaskTimer
 import org.json.JSONObject
+import java.util.UUID
 
 /** Diagnostic builds only. Logging ends AFTER the measured timestamp is captured. */
-class TaskEvents(private val sessionId: String = "manual") {
+class TaskEvents(
+    private val sessionId: String = "manual",
+    private val apptimMarks: Boolean = false
+) {
+    private val apptimSession = if (apptimMarks && sessionId == "manual") UUID.randomUUID().toString()
+        else sessionId.replace(',', '_')
+    private val markedTasks = setOf("sos", "alerts", "route_display", "map_readiness")
+
+    private fun mark(task: String, token: Int, phase: String) {
+        if (apptimMarks && task in markedTasks) {
+            Log.i("{APPTIM_EVENT}:", "$task-$apptimSession-$token, $phase")
+        }
+    }
+
     private val names = mutableMapOf<Int, String>()
     private val timer = TaskTimer(SystemClock::elapsedRealtimeNanos) { m ->
+        if (m.status == "ok") mark(m.task, m.id, "STOP")
         names.remove(m.id)?.let { Trace.endAsyncSection(it, m.id) }
         Log.i("EVACUAID_BENCH", JSONObject().put("session_id", sessionId).put("protocol", 3).put("event_id", m.id).put("task", m.task)
             .put("start_ns", m.startNanos).put("end_ns", m.endNanos).put("elapsed_ms", m.elapsedMillis)
@@ -30,6 +45,7 @@ class TaskEvents(private val sessionId: String = "manual") {
     @Synchronized fun begin(task: String): Int {
         if (!BuildConfig.BENCHMARK_EVENTS) return 0
         val token = timer.begin(task)
+        mark(task, token, "START")
         val name = "evacuaid.$task"
         names[token] = name
         Trace.beginAsyncSection(name, token)

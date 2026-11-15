@@ -11,9 +11,15 @@ This supersedes earlier contacts, first-map-frame and synthetic-route outcome in
 | `route_display` | Touch-down on Route Display; fixed origin already supplied | Live OSRM route returned and its polyline plus road-distance information drawn, then frame committed |
 | `map_readiness` | Touch-down on Evacuation Map Display | All tiles counted in the drawn viewport are current, then frame committed |
 
-The benchmark uses a fixed synthetic origin (14.3900, 121.0430) and destination (14.3920, 121.0440). GPS acquisition, destination selection and app startup are excluded. It uses the same OSRM source and map component as the normal app, but a controlled diagnostic entry point. It is not a measurement of the whole user journey. Route availability, road safety and emergency suitability are not established by this test.
+The live walking benchmark uses a fixed simulated origin (14.3900, 121.0430) and the Muntinlupa Sports Complex destination (14.383257000150186, 121.05268195864382). GPS acquisition and destination selection are excluded. Map Display starts after the benchmark activity is ready, on touch-down, and includes mounting the map, tile retrieval for the current cache state, and drawing the viewport. General app startup is excluded. It uses the same OSRM source and map component as the normal app, but a controlled diagnostic entry point. It is not a measurement of the whole user journey. Route availability, road safety and emergency suitability are not established by this test.
 
 `route_overlay` and `map_failure` remain explicit drawing diagnostics only. They are absent from all default schedules. `contacts` and the obsolete split `live_routing` task are rejected; neither is silently relabeled as Route Display.
+
+## Apptim Marks and route completion
+
+Both benchmark apps write Apptim START and successful STOP markers at the existing monotonic timer boundaries for the four benchmark tasks. Each event name identifies the task, session and timer token. App timestamps remain in the runner CSV. Errors, cancellations and timeouts remain runner outcomes and do not emit a successful STOP. The route completion callback is registered only once the map overlay and the walking-distance text have both passed their draw hooks. Confirm this visually on the study phone, since a frame commit is a rendering signal.
+
+On the Galaxy A8 Star, record two attempts in one Apptim session, with a force-stop and relaunch between attempts. Check Logs → events.tsv for both pairs, compare against trials.csv and review the video. The current runner clears Logcat before each trial. If earlier marks disappear, repeat with manual force-stop/relaunch without clearing Logcat to isolate the cause. Save APK SHA-256 values, the source/build ID, logs and video before formal testing.
 
 ## Defects fixed
 

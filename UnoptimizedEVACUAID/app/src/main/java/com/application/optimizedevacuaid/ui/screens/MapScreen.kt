@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -51,6 +52,30 @@ class DiagnosticMapView(context: Context) : MapView(context) {
         if (tiles?.isEnabled == true && states != null && states.isDone &&
             tilesReady(states.total, states.upToDate)) {
             afterTilesDraw?.let { callback -> afterTilesDraw = null; callback() }
+        }
+    }
+}
+
+/** The map overlay and the Compose distance label can draw in either order. */
+private class RouteDrawCompletion(private val onComplete: () -> Unit) {
+    private var routeDrawn = false
+    private var distanceDrawn = false
+    private var reported = false
+
+    fun routeDrawn() {
+        routeDrawn = true
+        completeIfReady()
+    }
+
+    fun distanceDrawn() {
+        distanceDrawn = true
+        completeIfReady()
+    }
+
+    private fun completeIfReady() {
+        if (!reported && routeDrawn && distanceDrawn) {
+            reported = true
+            onComplete()
         }
     }
 }
@@ -153,7 +178,13 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         }
         map.invalidate()
     }
-    LaunchedEffect(currentRoad, fixtureToken, fixtureFailure, diagnosticRoute) {
+    val routeDrawCompletion = remember(map, events, fixture, fixtureToken, fixtureFailure, liveDiagnostic, diagnosticRoute) {
+        if (fixture && liveDiagnostic && fixtureToken != 0 && !fixtureFailure && diagnosticRoute != null) {
+            RouteDrawCompletion { events?.afterDraw(map, fixtureToken, endpoint = "route_display_frame_commit") }
+        } else null
+    }
+
+    LaunchedEffect(currentRoad, fixtureToken, fixtureFailure, diagnosticRoute, routeDrawCompletion) {
         val road = if (fixture && fixtureToken != 0 && !fixtureFailure) diagnosticRoute ?: if (!liveDiagnostic) TaskFixtures.route else null
             else currentRoad
         if (road == null) map.overlays.remove(line)
@@ -164,9 +195,12 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
                 map.zoomToBoundingBox(org.osmdroid.util.BoundingBox.fromGeoPoints(road.points.map { it.geoPoint() }), false, 64)
             }
         }
-        if (fixtureToken != 0 && (road != null || fixtureFailure)) map.afterNextDraw = {
+        if (fixtureToken != 0 && (fixtureFailure || (!liveDiagnostic && road != null))) map.afterNextDraw = {
             events?.afterDraw(map, fixtureToken, if (fixtureFailure) "unavailable" else "ok",
-                if (fixtureFailure) "map_failure_frame_commit" else if (liveDiagnostic) "route_display_frame_commit" else "fixture_overlay_frame_commit")
+                if (fixtureFailure) "map_failure_frame_commit" else "fixture_overlay_frame_commit")
+        }
+        if (routeDrawCompletion != null) map.afterNextDraw = {
+            routeDrawCompletion.routeDrawn()
         }
         map.invalidate()
     }
@@ -178,7 +212,12 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
                     " · Fixed test origin; safety unverified" } ?: "Fixed test location ready — tap Route Display"
                 else if (renderTiles) "Evacuation Map Display · OpenStreetMap contributors"
                 else "Synthetic drawing fixture — not a road route",
-                modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
+                modifier = Modifier.align(Alignment.TopCenter).padding(12.dp).then(
+                    if (routeDrawCompletion == null) Modifier else Modifier.drawWithContent {
+                        drawContent()
+                        routeDrawCompletion.distanceDrawn()
+                    }
+                ))
         } else {
             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = { sheet = true }) { Text("Evacuation centers") }
