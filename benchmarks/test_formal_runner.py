@@ -115,6 +115,8 @@ class FormalTests(unittest.TestCase):
             self.assertEqual(sum(c[-1]=="false" for c in map_launches),4)
             self.assertEqual(sum(c[-1]=="true" for c in map_launches),12)
             self.assertEqual(sum(c[:2]==("input","tap") for c in phone.calls),48)
+            self.assertEqual([int(r["actual_order"]) for r in rows], list(range(1,41)))
+            args.reason = "Investigate inconsistent timing fields"
             source=args.out
             args.original_dir, args.attempt_id, args.action, args.out=source,rows[0]["attempt_id"],"diagnose",Path(d)/"diagnostic"
             fr.collect_formal(args,cfg)

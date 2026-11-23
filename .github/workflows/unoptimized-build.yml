@@ -8,6 +8,7 @@ on:
     paths:
       - 'UnoptimizedEVACUAID/**'
       - 'OptimizedEVACUAID/**'
+      - 'benchmarks/**'
       - '.github/workflows/unoptimized-build.yml'
   workflow_dispatch:
 

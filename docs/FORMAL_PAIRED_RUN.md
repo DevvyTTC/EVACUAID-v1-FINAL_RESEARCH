@@ -28,7 +28,7 @@ The runner resets and compiles each APK once, force-stops before each attempt, a
 Keep the original run folder and its schedule, attempts ledger, APK manifest and diagnostics. An official timing pair requires both original attempts to have successful validated readings. A diagnostic rerun may investigate one attempt after the session. It stays outside the official timing set and references the original record. A timeout stays a timeout.
 
 ```powershell
-python benchmarks/formal_runner.py diagnose --device SERIAL --build-id FULL_SOURCE_SHA --original-dir formal-2026-11-25 --attempt-id ORIGINAL_ID --out diagnostic-01
+python benchmarks/formal_runner.py diagnose --device SERIAL --build-id FULL_SOURCE_SHA --original-dir formal-2026-11-25 --attempt-id ORIGINAL_ID --reason "Investigate missing completion event" --out diagnostic-01
 ```
 
 Prespecify four two-sided paired t-tests with Holm family-wise alpha .05. Perform each test only when all five original pairs are valid, the standard error is estimable, and the assumptions are defensible. Failures and missing records appear in the outcome report separately. Include the paired effect estimate and uncertainty with the result, and respect the single-device and conditional-on-success scope.

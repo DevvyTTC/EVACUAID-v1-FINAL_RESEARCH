@@ -22,7 +22,7 @@ BUILDS = ("optimized-candidate", "unoptimized-candidate")
 ENDPOINTS = {"sos": "sos_confirmation_frame_commit", "alerts": "alerts_result_frame_commit",
              "route_display": "route_display_frame_commit", "map_readiness": "map_tiles_frame_commit"}
 LAUNCHER = "com.application.optimizedevacuaid.MainActivity"
-FIELDS = ("collection_run_id pair_id trial pair_order test_order phase attempt_id original_attempt_id "
+FIELDS = ("collection_run_id pair_id trial pair_order test_order actual_order phase attempt_id original_attempt_id diagnostic_reason "
           "session_id task variant application_id device_id device_model android_version utc triggered status "
           "elapsed_ms start_ns end_ns mark_start_ns start_basis endpoint build_id installed_apk_sha256 fixture "
           "cache_only viewport_width_px viewport_height_px details").split()
@@ -296,9 +296,11 @@ def select_diagnostic(cfg, args, run_id):
     if len(originals) != 1 or originals[0]["device_id"] != args.device:
         raise ValueError("A diagnostic must link to one original formal attempt on this device")
     original = originals[0]
+    if original["status"] == "ok":
+        raise ValueError("Only an unsuccessful original can have a diagnostic follow-up")
     v = next(v for v in cfg["variants"] if v["name"] == original["variant"])
     return [dict(collection_run_id=run_id, pair_id=original["pair_id"], phase="diagnostic",
-                 original_attempt_id=original["attempt_id"], trial=int(original["trial"]), task=original["task"],
+                 original_attempt_id=original["attempt_id"], diagnostic_reason=args.reason.strip(), trial=int(original["trial"]), task=original["task"],
                  test_order=1, variant=v, pair_order=int(original["pair_order"]), attempt_id=run_id + "-diagnostic",
                  session_id="D" + uuid.uuid4().hex)]
 
@@ -333,8 +335,12 @@ def collect_formal(args, cfg):
             raise RuntimeError("Installed APKs differ from the original study run")
         for row in rows + warm_rows:
             row.update(device_model=model, android_version=android, installed_apk_sha256=hashes[row["variant"]])
+        warm_order = 0
         for a, row in zip(warmups, warm_rows):
             run_attempt(device, cfg, a, row, out, args.build_id, initial["ssid"], viewport)
+            if row["triggered"]:
+                warm_order += 1
+                row["actual_order"] = warm_order
             save_csv(out / "warmups.csv", FIELDS, warm_rows)
             if row["status"] != "ok":
                 raise RuntimeError(f"Warm-up {a['attempt_id']} failed: {row['status']} {row.get('details','')}")
@@ -344,8 +350,12 @@ def collect_formal(args, cfg):
             write_json(out / "viewport.json", viewport)
         elif plan[0]["task"] == "map_readiness":
             viewport = tuple(json.loads((Path(args.original_dir) / "viewport.json").read_text()))
+        actual_order = 0
         for a, row in zip(plan, rows):
             run_attempt(device, cfg, a, row, out, args.build_id, initial["ssid"], viewport)
+            if row["triggered"]:
+                actual_order += 1
+                row["actual_order"] = actual_order
             save_csv(file, FIELDS, rows)
             if not diag:
                 save_csv(out / "official_pairs.csv", PAIR_FIELDS, complete_pairs(rows))
@@ -374,6 +384,7 @@ def main():
     p.add_argument("--build-id", help="buildId used in both installed benchmark APKs")
     p.add_argument("--out", help="New directory for this collection")
     p.add_argument("--original-dir", help="Original collection directory for a diagnostic follow-up")
+    p.add_argument("--reason", help="Documented reason for a supplemental diagnostic")
     p.add_argument("--attempt-id", help="Original attempt ID for a diagnostic")
     args = p.parse_args()
     cfg = load_formal(args.config)
@@ -382,8 +393,8 @@ def main():
         return
     if not args.out or not args.build_id or args.build_id == "local-unversioned":
         p.error("Collection requires --out and explicit --build-id used for both APKs")
-    if args.action == "diagnose" and not (args.original_dir and args.attempt_id):
-        p.error("diagnose requires --original-dir and --attempt-id")
+    if args.action == "diagnose" and not (args.original_dir and args.attempt_id and args.reason and args.reason.strip()):
+        p.error("diagnose requires --original-dir, --attempt-id and --reason")
     try:
         collect_formal(args, cfg)
     except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired) as err:
