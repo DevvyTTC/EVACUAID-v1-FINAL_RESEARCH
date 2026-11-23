@@ -22,6 +22,7 @@ class BenchmarkActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val task = intent.getStringExtra("task") ?: "sos"
         val sessionId = intent.getStringExtra("session_id") ?: "manual"
+        val expectedAlertId = intent.getStringExtra("expected_alert_id")
         val timeoutMillis = intent.getLongExtra("timeout_ms", 25_000L).coerceIn(1_000L, 120_000L)
         configureMap(applicationContext)
         setContent {
@@ -30,8 +31,9 @@ class BenchmarkActivity : ComponentActivity() {
             UnoptimizedEVACUAIDTheme(themeMode = "Light", dynamicColor = false) {
                 Surface(Modifier.fillMaxSize()) {
                     when (task) {
-                        "sos", "alerts" -> HelpScreen(events = events, sessionId = sessionId)
-                        "map_readiness", "route_display", "route_overlay", "map_failure" ->
+                        "sos", "alerts" -> HelpScreen(events = events, sessionId = sessionId,
+                            expectedAlertId = expectedAlertId, benchmarkAlerts = task == "alerts")
+                        "route_display", "route_overlay", "map_failure" ->
                             MapDiagnostic(task, events, timeoutMillis)
                         else -> Text("Unsupported benchmark task: $task. Update the runner/configuration.")
                     }
@@ -46,21 +48,19 @@ private fun MapDiagnostic(task: String, events: TaskEvents, timeoutMillis: Long)
     val scope = rememberCoroutineScope()
     var token by remember { mutableIntStateOf(0) }
     var pending by remember { mutableIntStateOf(0) }
-    // For Map Display, mount the map only after the timed action. Activity startup is outside the interval.
-    var showMap by remember { mutableStateOf(task != "map_readiness") }
     var busy by remember { mutableStateOf(false) }
     var started by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf(false) }
     var road by remember { mutableStateOf<RouteResult.Success?>(null) }
     val routeDisplay = task == "route_display"
-    fun begin() {
+    fun begin(basis: String = "touch_down") {
         if (pending != 0) events.finish(pending, "cancelled", "superseded")
-        pending = events.begin(task)
+        pending = events.begin(task, basis)
     }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Research benchmark · fixed test location · no emergency dispatch")
         Button(enabled = !busy && !started, onClick = {
-            if (pending == 0) begin()
+            if (pending == 0) begin("activation")
             val request = pending
             pending = 0
             started = true // One attempt per activity; relaunch for the next trial.
@@ -92,21 +92,19 @@ private fun MapDiagnostic(task: String, events: TaskEvents, timeoutMillis: Long)
                     } finally { busy = false }
                 }
             } else {
-                token = request; showMap = true; failure = task == "map_failure"
+                token = request; failure = task == "map_failure"
             }
         }, modifier = Modifier.semantics { contentDescription = "task_$task" }
             .taskTouch { if (!busy && !started) begin() }) {
             Text(when (task) {
                 "route_display" -> "Route Display"
-                "map_readiness" -> "Evacuation Map Display"
                 else -> "Run $task diagnostic"
             })
         }
         if (busy) Text("Retrieving route…")
-        if (showMap) MapScreen(Modifier.weight(1f), events = events, fixture = true,
-            readyToken = if (task == "map_readiness") token else 0,
-            fixtureToken = if (task == "map_readiness") 0 else token,
+        MapScreen(Modifier.weight(1f), events = events, fixture = true,
+            fixtureToken = token,
             fixtureFailure = failure, diagnosticRoute = road, liveDiagnostic = routeDisplay,
-            renderTiles = task == "map_readiness" || routeDisplay, timeoutMillis = timeoutMillis)
+            renderTiles = routeDisplay, timeoutMillis = timeoutMillis)
     }
 }

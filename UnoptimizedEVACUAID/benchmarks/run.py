@@ -110,7 +110,7 @@ def prepare_research_backend(config, session_id, task):
     )
     with urllib.request.urlopen(reset_request, timeout=10) as response:
         receipt = json.load(response)
-    if receipt.get("seeded_alert_count") != 2:
+    if receipt.get("seeded_alert_count") != 2 or receipt.get("session_id") != session_id:
         raise RuntimeError("Backend did not reset to exactly two test alerts")
     if task == "alerts":
         # Establish the third expected record before beginning the alert-fetch timer.
@@ -125,8 +125,10 @@ def prepare_research_backend(config, session_id, task):
         )
         with urllib.request.urlopen(create, timeout=10) as response:
             acknowledgement = json.load(response)
-        if not acknowledgement.get("acknowledged") or acknowledgement.get("dispatched"):
+        if (acknowledgement.get("acknowledged") is not True or acknowledgement.get("dispatched") is not False
+                or acknowledgement.get("session_id") != session_id):
             raise RuntimeError("Backend did not safely acknowledge seeded SOS")
+        return acknowledgement["alert_id"]
 
 
 def collect(args, config):
@@ -262,6 +264,17 @@ def main():
     parser.add_argument("--device", default="planning-device-1")
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--out", default="benchmark-results/" + datetime.now().strftime("%Y%m%d-%H%M%S"))
+    # The v4 config delegates to the shared paired collector, including its extra CLI arguments.
+    import sys
+    config_parser = argparse.ArgumentParser(add_help=False)
+    config_parser.add_argument("--config")
+    selected, _ = config_parser.parse_known_args()
+    if selected.config and Path(selected.config).is_file():
+        source = json.loads(Path(selected.config).read_text(encoding="utf-8"))
+        if source.get("protocol_version") == "evacuaid-launch-pairs-v4":
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "benchmarks"))
+            from formal_runner import main as formal_main
+            return formal_main()
     args = parser.parse_args()
     config = load_config(args.config)
     if args.action == "plan":

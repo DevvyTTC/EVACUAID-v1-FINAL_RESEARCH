@@ -44,21 +44,37 @@ class ResearchBackend(private val baseUrl: String = BuildConfig.RESEARCH_SERVER_
             .put("longitude", TaskFixtures.SOS_LONGITUDE)
             .put("location_source", "synthetic")
         val response = request("POST", "/api/v1/sos", payload)
-        if (!response.optBoolean("acknowledged") || response.optBoolean("dispatched", true)) {
+        if (!response.optBoolean("acknowledged") || response.optBoolean("dispatched", true) ||
+            response.optString("status") != "simulated" || response.optString("session_id") != sessionId ||
+            !SIMULATED_ID.matches(response.optString("alert_id"))) {
             throw IOException("No safe simulated acknowledgement from research server")
         }
         return "SOS accepted by test server (simulation only). No emergency contact or responder notified. Alert ID: " +
             response.getString("alert_id")
     }
 
-    suspend fun fetchAlerts(sessionId: String): List<TaskFixtures.Entry> {
+    suspend fun fetchAlerts(sessionId: String, expectedAlertId: String? = null): List<TaskFixtures.Entry> {
         val encoded = URLEncoder.encode(sessionId, "UTF-8")
         val response = request("GET", "/api/v1/alerts?session_id=$encoded&limit=3")
-        if (!response.optBoolean("simulation")) throw IOException("Unexpected non-test alert source")
+        if (!response.optBoolean("simulation") || response.optString("session_id") != sessionId) {
+            throw IOException("Unexpected research alert session")
+        }
         val rows = response.getJSONArray("alerts")
-        return List(rows.length()) { index ->
+        val entries = List(rows.length()) { index ->
             val entry = rows.getJSONObject(index)
             TaskFixtures.Entry(entry.getString("id"), entry.getString("title"), entry.getString("detail"))
         }
+        if (response.optInt("count", -1) != entries.size || entries.any { it.title.isBlank() || it.detail.isBlank() }) {
+            throw IOException("Incomplete research alert response")
+        }
+        if (expectedAlertId != null && !matchesPreparedAlerts(expectedAlertId, entries)) {
+            throw IOException("Alerts do not match the independent test-session preparation")
+        }
+        return entries
     }
 }
+
+private val SIMULATED_ID = Regex("sim-[0-9a-f]{32}")
+
+internal fun matchesPreparedAlerts(expectedId: String, entries: List<TaskFixtures.Entry>): Boolean =
+    SIMULATED_ID.matches(expectedId) && entries.map { it.id } == listOf(expectedId, "fixture-2", "fixture-1")

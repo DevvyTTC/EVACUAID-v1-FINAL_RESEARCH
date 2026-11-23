@@ -42,6 +42,15 @@ fun distanceLabel(origin: Coordinate?, end: Coordinate, road: Double? = null): S
 class DiagnosticMapView(context: Context) : MapView(context) {
     var afterNextDraw: (() -> Unit)? = null
     var afterTilesDraw: (() -> Unit)? = null
+    private var readyToken: Int = 0
+
+    // AndroidView.update runs before drawing, including the first warm-cache launch frame.
+    fun observeTiles(token: Int, completion: () -> Unit) {
+        if (readyToken == token) return
+        readyToken = token
+        afterTilesDraw = if (token == 0) null else completion
+        if (token != 0) invalidate()
+    }
     override fun dispatchDraw(canvas: Canvas) {
         // Do not accept counts left over from an earlier frame if drawing fails.
         if (afterTilesDraw != null) overlayManager.tilesOverlay?.tileStates?.initialiseLoop()
@@ -49,7 +58,7 @@ class DiagnosticMapView(context: Context) : MapView(context) {
         afterNextDraw?.let { callback -> afterNextDraw = null; callback() }
         val tiles = overlayManager.tilesOverlay
         val states = tiles?.tileStates
-        if (tiles?.isEnabled == true && states != null && states.isDone &&
+        if (width > 0 && height > 0 && tiles?.isEnabled == true && states != null && states.isDone &&
             tilesReady(states.total, states.upToDate)) {
             afterTilesDraw?.let { callback -> afterTilesDraw = null; callback() }
         }
@@ -87,11 +96,11 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
               fixture: Boolean = false, fixtureFailure: Boolean = false, fixtureToken: Int = 0,
               routeSource: RouteSource? = null, diagnosticRoute: RouteResult.Success? = null,
               liveDiagnostic: Boolean = false, renderTiles: Boolean = !fixture,
-              timeoutMillis: Long = 25_000L) {
+              timeoutMillis: Long = 25_000L, fixedViewport: Boolean = false, cacheOnly: Boolean = false) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
-    val location = if (fixture) LocationState(LocationStatus.UNAVAILABLE)
+    val location = if (fixture || fixedViewport) LocationState(LocationStatus.UNAVAILABLE)
         else rememberLocationState(context, permission)
     val origin = location.usable?.coordinate
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -112,7 +121,8 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
             setMultiTouchControls(true)
             controller.setZoom(15.5)
             controller.setCenter(GeoPoint(14.3900, 121.0430)) // Viewport only, never a user fix.
-            if (!renderTiles) { setUseDataConnection(false); overlayManager.tilesOverlay?.isEnabled = false }
+            if (cacheOnly || !renderTiles) setUseDataConnection(false)
+            if (!renderTiles) overlayManager.tilesOverlay?.isEnabled = false
         }
     }
     val userMarker = remember(map) { Marker(map).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) } }
@@ -148,18 +158,15 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
     }
     LaunchedEffect(map, readyToken) {
         if (readyToken == 0) return@LaunchedEffect
-        map.afterTilesDraw = {
-            events?.afterDraw(map, readyToken, endpoint = "map_tiles_frame_commit")
-        }
-        map.invalidate()
-        try {
-            kotlinx.coroutines.delay(timeoutMillis)
-            val states = map.overlayManager.tilesOverlay?.tileStates
-            events?.finish(readyToken,
-                if (states != null && tilesReady(states.total, states.upToDate)) "timeout_frame_commit"
-                else if ((states?.upToDate ?: 0) == 0) "timeout_blank_map" else "timeout_incomplete_map",
-                "map_tiles_timeout")
-        } finally { map.afterTilesDraw = null }
+        val elapsedSinceProcessStart = if (fixedViewport) {
+            android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
+        } else 0L
+        kotlinx.coroutines.delay((timeoutMillis - elapsedSinceProcessStart).coerceAtLeast(0L))
+        val states = map.overlayManager.tilesOverlay?.tileStates
+        events?.finish(readyToken,
+            if (states != null && tilesReady(states.total, states.upToDate)) "timeout_frame_commit"
+            else if ((states?.upToDate ?: 0) == 0) "timeout_blank_map" else "timeout_incomplete_map",
+            "map_tiles_timeout")
     }
     LaunchedEffect(origin, center?.id, visible, resumed) {
         if (!fixture) {
@@ -205,7 +212,11 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         map.invalidate()
     }
     Box(modifier.fillMaxSize()) {
-        AndroidView(factory = { map }, modifier = Modifier.fillMaxSize())
+        AndroidView(factory = { map }, modifier = Modifier.fillMaxSize(), update = { view ->
+            view.observeTiles(readyToken) {
+                events?.afterDraw(view, readyToken, endpoint = "map_tiles_frame_commit")
+            }
+        })
         if (fixture) {
             Text(if (fixtureFailure) "Walking route unavailable — no route displayed" else if (liveDiagnostic)
                 diagnosticRoute?.let { "Route Display · " + distanceLabel(null, it.points.last(), it.distanceMeters) +

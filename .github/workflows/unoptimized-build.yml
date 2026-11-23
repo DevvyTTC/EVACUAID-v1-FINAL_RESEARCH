@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - codex/evacuaid-shared-server-variants
+      - codex/evacuaid-formal-paired
     paths:
       - 'UnoptimizedEVACUAID/**'
       - 'OptimizedEVACUAID/**'

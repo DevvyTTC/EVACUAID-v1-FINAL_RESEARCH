@@ -29,7 +29,7 @@ private data class ResearchResult(
 /** SOS and alerts use the shared test backend; routes are displayed on the map. */
 @Composable
 fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessionId: String = "manual",
-               openRoute: (() -> Unit)? = null) {
+               openRoute: (() -> Unit)? = null, expectedAlertId: String? = null, benchmarkAlerts: Boolean = false) {
     val backend = remember { ResearchBackend() }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
@@ -41,7 +41,7 @@ fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessio
 
     fun launchTask(task: String) {
         if (busy) return
-        val token = if (pendingToken != 0) pendingToken else (events?.begin(task + "_activation") ?: 0)
+        val token = if (pendingToken != 0) pendingToken else (events?.begin(task, "activation") ?: 0)
         pendingToken = 0
         busy = true
         result = null
@@ -49,7 +49,7 @@ fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessio
             try {
                 result = when (task) {
                     "sos" -> ResearchResult(task, backend.submitSimulatedSos(sessionId), emptyList(), "ok", token)
-                    "alerts" -> ResearchResult(task, "Latest research alerts from test server", backend.fetchAlerts(sessionId), "ok", token)
+                    "alerts" -> ResearchResult(task, "Latest research alerts from test server", backend.fetchAlerts(sessionId, if (benchmarkAlerts) expectedAlertId.orEmpty() else null), "ok", token)
                     else -> error("Unsupported service task: $task")
                 }
             } catch (cancelled: CancellationException) {
@@ -85,19 +85,27 @@ fun HelpScreen(modifier: Modifier = Modifier, events: TaskEvents? = null, sessio
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (visible != null) {
-            val frameModifier = Modifier.fillMaxWidth().weight(1f).drawWithContent {
+            val outputMarker = Modifier.drawWithContent {
                 drawContent()
                 if (drawScheduled.compareAndSet(false, true)) {
-                    events?.afterDraw(view, visible.token, visible.status, "result_viewport_frame_commit")
+                    val endpoint = when {
+                        visible.status != "ok" -> "error_message_frame_commit"
+                        visible.task == "sos" -> "sos_confirmation_frame_commit"
+                        else -> "alerts_result_frame_commit"
+                    }
+                    events?.afterDraw(view, visible.token, visible.status, endpoint)
                 }
-            }.semantics { contentDescription = "result_" + visible.task }
+            }
+            val frameModifier = Modifier.fillMaxWidth().weight(1f).semantics { contentDescription = "result_" + visible.task }
+            val messageMarker = if (visible.task == "sos" || visible.status != "ok") outputMarker else Modifier
             // Optimized candidate: only compose rows in the visible list viewport.
             LazyColumn(frameModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text(visible.message) }
+                item { Text(visible.message, modifier = messageMarker) }
                 items(visible.entries, key = { it.id }) { entry ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
-                            Text(entry.title, style = MaterialTheme.typography.titleMedium)
+                            Text(entry.title, style = MaterialTheme.typography.titleMedium,
+                                modifier = if (entry.id == visible.entries.firstOrNull()?.id) outputMarker else Modifier)
                             Text(entry.detail)
                         }
                     }

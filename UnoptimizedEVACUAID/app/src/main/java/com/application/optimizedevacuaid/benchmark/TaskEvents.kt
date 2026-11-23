@@ -20,7 +20,8 @@ import java.util.UUID
 /** Diagnostic builds only. Logging ends AFTER the measured timestamp is captured. */
 class TaskEvents(
     private val sessionId: String = "manual",
-    private val apptimMarks: Boolean = false
+    private val apptimMarks: Boolean = false,
+    private val cacheOnly: Boolean = false
 ) {
     private val apptimSession = if (apptimMarks && sessionId == "manual") UUID.randomUUID().toString()
         else sessionId.replace(',', '_')
@@ -32,19 +33,30 @@ class TaskEvents(
         }
     }
 
+    // Process launch precedes app code. Record the instant immediately before the Apptim START.
+    private data class Start(val basis: String, val markNanos: Long)
+    private val starts = mutableMapOf<Int, Start>()
+    private val viewports = mutableMapOf<Int, Pair<Int, Int>>()
     private val names = mutableMapOf<Int, String>()
     private val timer = TaskTimer(SystemClock::elapsedRealtimeNanos) { m ->
         if (m.status == "ok") mark(m.task, m.id, "STOP")
         names.remove(m.id)?.let { Trace.endAsyncSection(it, m.id) }
-        Log.i("EVACUAID_BENCH", JSONObject().put("session_id", sessionId).put("protocol", 3).put("event_id", m.id).put("task", m.task)
+        val start = starts.remove(m.id)
+        val viewport = viewports.remove(m.id)
+        Log.i("EVACUAID_BENCH", JSONObject().put("session_id", sessionId).put("protocol", 4).put("event_id", m.id).put("task", m.task)
+            .put("start_basis", start?.basis).put("mark_start_ns", start?.markNanos)
+            .put("cache_only", cacheOnly).put("viewport_width_px", viewport?.first)
+            .put("viewport_height_px", viewport?.second)
             .put("start_ns", m.startNanos).put("end_ns", m.endNanos).put("elapsed_ms", m.elapsedMillis)
             .put("status", m.status).put("endpoint", m.endpoint)
             .put("application_id", BuildConfig.APPLICATION_ID).put("build_id", BuildConfig.BUILD_ID)
             .put("variant", BuildConfig.VARIANT_LABEL).put("fixture", "evacuaid-simulation-v1").toString())
     }
-    @Synchronized fun begin(task: String): Int {
+    @Synchronized fun begin(task: String, basis: String = "touch_down",
+                            startNanos: Long = SystemClock.elapsedRealtimeNanos()): Int {
         if (!BuildConfig.BENCHMARK_EVENTS) return 0
-        val token = timer.begin(task)
+        val token = timer.begin(task, startNanos)
+        starts[token] = Start(basis, SystemClock.elapsedRealtimeNanos())
         mark(task, token, "START")
         val name = "evacuaid.$task"
         names[token] = name
@@ -57,6 +69,9 @@ class TaskEvents(
     }
     fun afterDraw(view: View, token: Int, status: String = "ok", endpoint: String = "frame_commit") {
         if (token == 0) return
+        if (endpoint == "map_tiles_frame_commit") {
+            synchronized(this) { if (token in starts) viewports[token] = view.width to view.height }
+        }
         if (view.isHardwareAccelerated) {
             view.viewTreeObserver.registerFrameCommitCallback {
                 val committedAt = SystemClock.elapsedRealtimeNanos()

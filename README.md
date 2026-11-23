@@ -1,3 +1,5 @@
+> For the one-phone, four-task formal benchmark, use [the formal paired runbook](docs/FORMAL_PAIRED_RUN.md). The v3 instructions apply to earlier pilot APKs.
+
 > Current benchmark instructions: [Visible tasks v3](docs/BENCHMARK_VISIBLE_TASKS_V3.md). Contacts and earlier map/route proxy instructions below are superseded. Rebuild and reinstall the benchmark APK.
 
 # EVACUAID — shared research server and two Android app variants

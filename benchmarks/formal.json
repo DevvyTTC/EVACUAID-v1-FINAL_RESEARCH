@@ -1,0 +1,42 @@
+{
+  "protocol_version": "evacuaid-launch-pairs-v4",
+  "approval_status": "Formal protocol; validate installed builds and device setup before collection",
+  "planning_device_count": 1,
+  "trials_per_task": 5,
+  "seed": 20261102,
+  "start_mode": "cold_process",
+  "compilation_mode": "speed",
+  "tasks": [
+    "sos",
+    "alerts",
+    "route_display",
+    "map_readiness"
+  ],
+  "variants": [
+    {
+      "name": "unoptimized-candidate",
+      "application_id": "com.application.unoptimizedevacuaid",
+      "activity": "com.application.optimizedevacuaid.BenchmarkActivity"
+    },
+    {
+      "name": "optimized-candidate",
+      "application_id": "com.application.optimizedevacuaid",
+      "activity": "com.application.optimizedevacuaid.BenchmarkActivity"
+    }
+  ],
+  "research_backend_control_url": "http://127.0.0.1:8000",
+  "fixture_version": "evacuaid-simulation-v1",
+  "primary_map_outcome": "Cold app process start through frame commit with all fixed viewport tiles drawn",
+  "timeout_seconds": 30,
+  "primary_route_outcome": "Touch-down through route line and walking distance draw plus frame commit",
+  "tile_cache_policy": "First two map warm-ups online; third warm-up and formal map attempts cache-only; same viewport",
+  "device_model_regex": "SM-G885F(?:D|/DS)?",
+  "android_version": "10",
+  "task_timeout_ms": 28000,
+  "setup_timeout_seconds": 30,
+  "warmups_per_task_per_build": 3,
+  "cooldown_seconds": 60,
+  "thermal_wait_limit_seconds": 300,
+  "maximum_thermal_status": 1,
+  "minimum_battery_percent": 60
+}

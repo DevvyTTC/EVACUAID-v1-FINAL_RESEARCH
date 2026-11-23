@@ -22,6 +22,22 @@ class BenchmarkTaskTest {
         timer.finish(id, "ok", "frame_commit"); timer.finish(id, "ok", "frame_commit")
         assertEquals(1, output.size); assertEquals(2.5, output.single().elapsedMillis, 0.0)
     }
+    @Test fun mapTimingIncludesWorkBeforeFirstAppMark() {
+        val output = mutableListOf<TaskMeasurement>()
+        val timer = TaskTimer({ 85_000_000L }, output::add)
+        val id = timer.begin("map_readiness", 50_000_000L)
+        timer.finish(id, "ok", "map_tiles_frame_commit", 90_000_000L)
+        assertEquals(40.0, output.single().elapsedMillis, 0.0)
+    }
+    @Test fun alertsMustMatchThisSessionsPreseedAndBothOrderedSeedIds() {
+        val expected = "sim-" + "a".repeat(32)
+        val entries = listOf(expected, "fixture-2", "fixture-1").map { TaskFixtures.Entry(it, "title", "detail") }
+        assertTrue(matchesPreparedAlerts(expected, entries))
+        assertFalse(matchesPreparedAlerts("sim-" + "b".repeat(32), entries))
+        assertFalse(matchesPreparedAlerts(expected, entries.reversed()))
+        assertFalse(matchesPreparedAlerts(expected, entries.take(2)))
+        assertFalse(matchesPreparedAlerts("", entries))
+    }
     @Test fun cancelledTrialsRetainedWithoutCompletingNewerOne() {
         var now = 0L
         val output = mutableListOf<TaskMeasurement>()

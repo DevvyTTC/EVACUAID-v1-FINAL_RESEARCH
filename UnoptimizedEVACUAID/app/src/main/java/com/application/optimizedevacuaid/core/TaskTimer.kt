@@ -10,7 +10,7 @@ class TaskTimer(private val now: () -> Long, private val emit: (TaskMeasurement)
     private data class Pending(val task: String, val start: Long)
     private var sequence = 0
     private val pending = mutableMapOf<Int, Pending>()
-    @Synchronized fun begin(task: String): Int = (++sequence).also { pending[it] = Pending(task, now()) }
+    @Synchronized fun begin(task: String, startNanos: Long = now()): Int = (++sequence).also { pending[it] = Pending(task, startNanos) }
     @Synchronized fun finish(id: Int, status: String, endpoint: String, endNanos: Long = now()) {
         val start = pending.remove(id) ?: return
         emit(TaskMeasurement(id, start.task, start.start, endNanos, status, endpoint))
