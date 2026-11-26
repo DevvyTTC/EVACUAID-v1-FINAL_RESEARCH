@@ -1,6 +1,7 @@
 """Protocol checks for the single-phone formal collector; no physical device needed."""
 import csv
 import json
+import subprocess
 import tempfile
 import unittest
 from collections import Counter
@@ -123,6 +124,47 @@ class FormalTests(unittest.TestCase):
             self.assertEqual(read(args.out/"diagnostics.csv")[0]["original_attempt_id"],rows[0]["attempt_id"])
             self.assertFalse((args.out/"official_pairs.csv").exists())
             self.assertEqual(pairs,read(source/"official_pairs.csv"))
+
+    def test_map_logcat_timeout_recovers_matching_result_and_keeps_app_deadline(self):
+        attempt = next(a for a in fr.schedule(self.cfg, "A8", "run", "warmup")
+                       if a["task"] == "map_readiness")
+
+        class SlowLogcatPhone(SimulatedPhone):
+            def __init__(self, result):
+                super().__init__()
+                self.result = result
+                self.read_timeouts = []
+
+            def call(self, *args, timeout):
+                self.read_timeouts.append(timeout)
+                if len(self.read_timeouts) == 1:
+                    raise subprocess.TimeoutExpired(args, timeout)
+                self.current.update(self.result)
+                matching = super().call(*args)
+                self.current["session_id"] = "wrong-session"
+                return matching + "\n" + super().call(*args)
+
+        late_timing = dict(elapsed_ms=28004.0, end_ns=28_005_000_000)
+        cases = [
+            (dict(late_timing, status="timeout_frame_commit", endpoint="map_tiles_timeout"),
+             "timeout_frame_commit"),
+            (late_timing, "timeout"),
+            ({}, "ok"),
+        ]
+        for result, expected in cases:
+            with self.subTest(status=expected), tempfile.TemporaryDirectory() as d:
+                phone = SlowLogcatPhone(result)
+                row = fr.ledger([attempt], "A8")[0]
+                with patch.object(fr, "prepare_research_backend"):
+                    fr.run_attempt(phone, self.cfg, attempt, row, Path(d), "build4", "test", None)
+                self.assertEqual(row["status"], expected)
+                self.assertEqual(len(phone.read_timeouts), 2)
+                self.assertEqual(phone.read_timeouts[-1], 15)
+                evidence = Path(d) / "evidence" / attempt["attempt_id"]
+                events = json.loads((evidence / "events.json").read_text())
+                self.assertEqual([e["session_id"] for e in events], [attempt["session_id"]])
+                self.assertNotIn("wrong-session", (evidence / "events.log").read_text())
+                self.assertEqual("elapsed_ms" in row, expected == "ok")
 
     def test_malformed_timestamps_and_wrong_endpoint_fail(self):
         a=next(a for a in self.plan if a["task"]=="route_display")

@@ -3,6 +3,7 @@ package com.application.optimizedevacuaid.ui.screens
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.view.ViewTreeObserver
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -41,26 +42,80 @@ fun distanceLabel(origin: Coordinate?, end: Coordinate, road: Double? = null): S
 /** osmdroid renders overlays in dispatchDraw, not View.onDraw. */
 class DiagnosticMapView(context: Context) : MapView(context) {
     var afterNextDraw: (() -> Unit)? = null
-    var afterTilesDraw: (() -> Unit)? = null
-    private var readyToken: Int = 0
-
-    // AndroidView.update runs before drawing, including the first warm-cache launch frame.
-    fun observeTiles(token: Int, completion: () -> Unit) {
-        if (readyToken == token) return
-        readyToken = token
-        afterTilesDraw = if (token == 0) null else completion
-        if (token != 0) invalidate()
+    private class TileFrame {
+        var viewport: Pair<Int, Int>? = null
     }
+
+    private var readyToken = 0
+    private var tileCompletion: ((Pair<Int, Int>?) -> Unit)? = null
+    private var tileObserver: ViewTreeObserver? = null
+    private var pendingTileFrame: TileFrame? = null
+
+    // Register before Android captures commit callbacks for this frame.
+    private val beforeTileDraw = ViewTreeObserver.OnPreDrawListener {
+        val complete = tileCompletion
+        if (complete != null) {
+            val frame = TileFrame()
+            pendingTileFrame = frame
+            if (isHardwareAccelerated) {
+                viewTreeObserver.registerFrameCommitCallback {
+                    val viewport = frame.viewport
+                    if (viewport != null && tileCompletion === complete) {
+                        stopObservingTiles()
+                        complete(viewport)
+                    }
+                }
+            }
+        }
+        true
+    }
+
+    fun observeTiles(token: Int, completion: (Pair<Int, Int>?) -> Unit) {
+        if (readyToken == token) return
+        stopObservingTiles()
+        readyToken = token
+        if (token == 0) return
+        tileCompletion = completion
+        attachTileObserver()
+        invalidate()
+    }
+
+    private fun attachTileObserver() {
+        if (!isAttachedToWindow || tileCompletion == null || tileObserver != null) return
+        tileObserver = viewTreeObserver.also { it.addOnPreDrawListener(beforeTileDraw) }
+    }
+
+    fun stopObservingTiles() {
+        tileCompletion = null
+        pendingTileFrame = null
+        tileObserver?.takeIf { it.isAlive }?.removeOnPreDrawListener(beforeTileDraw)
+        tileObserver = null
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        attachTileObserver()
+    }
+
+    override fun onDetachedFromWindow() {
+        stopObservingTiles()
+        super.onDetachedFromWindow()
+    }
+
     override fun dispatchDraw(canvas: Canvas) {
+        val frame = pendingTileFrame
+        pendingTileFrame = null
         // Do not accept counts left over from an earlier frame if drawing fails.
-        if (afterTilesDraw != null) overlayManager.tilesOverlay?.tileStates?.initialiseLoop()
+        if (frame != null) overlayManager.tilesOverlay?.tileStates?.initialiseLoop()
         super.dispatchDraw(canvas)
         afterNextDraw?.let { callback -> afterNextDraw = null; callback() }
+        if (frame == null) return
         val tiles = overlayManager.tilesOverlay
         val states = tiles?.tileStates
         if (width > 0 && height > 0 && tiles?.isEnabled == true && states != null && states.isDone &&
             tilesReady(states.total, states.upToDate)) {
-            afterTilesDraw?.let { callback -> afterTilesDraw = null; callback() }
+            if (isHardwareAccelerated) frame.viewport = width to height
+            else tileCompletion?.let { complete -> stopObservingTiles(); complete(null) }
         }
     }
 }
@@ -120,7 +175,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
             controller.setZoom(15.5)
-            controller.setCenter(GeoPoint(14.3900, 121.0430)) // Viewport only, never a user fix.
+            controller.setCenter(GeoPoint(14.380530141422021, 121.0480944576717)) // Viewport only, never a user fix.
             if (cacheOnly || !renderTiles) setUseDataConnection(false)
             if (!renderTiles) overlayManager.tilesOverlay?.isEnabled = false
         }
@@ -153,7 +208,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         if (resumed) map.onResume()
         onDispose {
             routing.close(); lifecycle.removeObserver(observer)
-            map.afterNextDraw = null; map.afterTilesDraw = null; map.onPause(); map.onDetach()
+            map.afterNextDraw = null; map.stopObservingTiles(); map.onPause(); map.onDetach()
         }
     }
     LaunchedEffect(map, readyToken) {
@@ -162,6 +217,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
             android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
         } else 0L
         kotlinx.coroutines.delay((timeoutMillis - elapsedSinceProcessStart).coerceAtLeast(0L))
+        map.stopObservingTiles()
         val states = map.overlayManager.tilesOverlay?.tileStates
         events?.finish(readyToken,
             if (states != null && tilesReady(states.total, states.upToDate)) "timeout_frame_commit"
@@ -213,8 +269,12 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
     }
     Box(modifier.fillMaxSize()) {
         AndroidView(factory = { map }, modifier = Modifier.fillMaxSize(), update = { view ->
-            view.observeTiles(readyToken) {
-                events?.afterDraw(view, readyToken, endpoint = "map_tiles_frame_commit")
+            view.observeTiles(readyToken) { viewport ->
+                if (viewport == null) {
+                    events?.finish(readyToken, "unsupported_software_rendering", "draw_callback")
+                } else {
+                    events?.finishCommittedMap(readyToken, viewport)
+                }
             }
         })
         if (fixture) {

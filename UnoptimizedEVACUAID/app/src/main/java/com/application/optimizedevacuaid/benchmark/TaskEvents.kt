@@ -67,11 +67,14 @@ class TaskEvents(
                              endNanos: Long = SystemClock.elapsedRealtimeNanos()) {
         if (token != 0) timer.finish(token, status, endpoint, endNanos)
     }
+    @Synchronized fun finishCommittedMap(token: Int, viewport: Pair<Int, Int>,
+                                        endNanos: Long = SystemClock.elapsedRealtimeNanos()) {
+        if (token !in starts) return
+        viewports[token] = viewport
+        finish(token, endpoint = "map_tiles_frame_commit", endNanos = endNanos)
+    }
     fun afterDraw(view: View, token: Int, status: String = "ok", endpoint: String = "frame_commit") {
         if (token == 0) return
-        if (endpoint == "map_tiles_frame_commit") {
-            synchronized(this) { if (token in starts) viewports[token] = view.width to view.height }
-        }
         if (view.isHardwareAccelerated) {
             view.viewTreeObserver.registerFrameCommitCallback {
                 val committedAt = SystemClock.elapsedRealtimeNanos()

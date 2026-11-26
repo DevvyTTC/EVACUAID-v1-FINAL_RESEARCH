@@ -155,13 +155,13 @@ class Device:
         if not re.fullmatch("[0-9a-fA-F]{64}", checksum):
             raise RuntimeError("Could not hash installed APK")
         (out / (pkg + "-package.txt")).write_text(self.shell("dumpsys", "package", pkg), encoding="utf-8")
-        results = []
-        for options in (["--reset"], ["-f", "-m", "speed"]):
-            result = self.shell("cmd", "package", "compile", *options, pkg, timeout=120)
-            if "Success" not in result:
-                raise RuntimeError("Compilation preparation failed: " + result)
-            results.append(result)
-        (out / (pkg + "-compilation.txt")).write_text("\n".join(results), encoding="utf-8")
+        # The study phone blocks shell profile clearing. Use the non-profile speed filter for both builds.
+        command = ("cmd", "package", "compile", "-f", "-m", "speed", pkg)
+        result = self.shell(*command, timeout=120)
+        if result != "Success":
+            raise RuntimeError("Compilation preparation failed: " + result)
+        (out / (pkg + "-compilation.txt")).write_text(
+            " ".join(command) + "\n" + result + "\n", encoding="utf-8")
         return checksum
 
     def conditions(self, cfg, network):
@@ -261,14 +261,26 @@ def run_attempt(device, cfg, a, row, out, build, network, viewport):
             deadline = time.monotonic() + cfg["timeout_seconds"]
             row["triggered"] = True
             device.shell("input", "tap", str(pos[0]), str(pos[1]), timeout=remaining(deadline))
-        while True:
-            log = device.call("logcat", "-d", "-v", "brief", "EVACUAID_BENCH:I", "*:S", timeout=remaining(deadline))
-            remaining(deadline)
-            events = [e for e in parse_events(log) if e.get("session_id") == a["session_id"]
-                      and e.get("task") == task and e.get("application_id") == pkg]
-            if events:
-                break
-            time.sleep(min(0.15, remaining(deadline)))
+        logcat = ("logcat", "-d", "-v", "brief", "EVACUAID_BENCH:I", "*:S")
+
+        def matching_events(raw):
+            return [e for e in parse_events(raw) if e.get("session_id") == a["session_id"]
+                    and e.get("task") == task and e.get("application_id") == pkg]
+
+        try:
+            while True:
+                log = device.call(*logcat, timeout=remaining(deadline))
+                events = matching_events(log)
+                if events:
+                    break
+                time.sleep(min(0.5, remaining(deadline)))
+        except (TimeoutError, subprocess.TimeoutExpired):
+            # An expiring poll can miss a result already in the Android log buffer.
+            # This retry only retrieves evidence. validate() still applies the device timing limit.
+            log = device.call(*logcat, timeout=15)
+            events = matching_events(log)
+            if not events:
+                raise
         write_json(proof / "events.json", events)
         if len(events) != 1:
             row["status"] = "ambiguous_events"
