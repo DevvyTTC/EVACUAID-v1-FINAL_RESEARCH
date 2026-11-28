@@ -166,6 +166,28 @@ class FormalTests(unittest.TestCase):
                 self.assertNotIn("wrong-session", (evidence / "events.log").read_text())
                 self.assertEqual("elapsed_ms" in row, expected == "ok")
 
+    def test_cache_preflight_separate_from_formal_rows(self):
+        cfg = fr.load_formal(fr.HERE / "formal-cache-preflight.json")
+        phone = SimulatedPhone()
+        def backend(cfg, session, task):
+            if task == "alerts":
+                return "sim-" + "0" * 32
+        with tempfile.TemporaryDirectory() as d, patch.object(fr, "Device", return_value=phone), \
+                patch.object(fr, "prepare_research_backend", side_effect=backend), \
+                patch.object(fr.time, "sleep"), patch.object(fr.urllib.request, "urlopen") as health:
+            health.return_value.__enter__.return_value.status = 200
+            args = SimpleNamespace(out=Path(d)/"run", device="A8", action="run", build_id="build4", adb="adb")
+            fr.collect_formal(args, cfg)
+            def read(name):
+                with (args.out/name).open() as f:
+                    return list(csv.DictReader(f))
+            rows, prep = read("trials.csv"), read("cache-preflights.csv")
+            self.assertEqual((len(rows), len(prep), len(read("official_pairs.csv"))), (40, 10, 20))
+            self.assertTrue(all(r["phase"] == "cache_preflight" and r["cache_only"] == "False" for r in prep))
+            self.assertEqual({r["original_attempt_id"] for r in prep},
+                             {r["attempt_id"] for r in rows if r["task"] == "map_readiness"})
+            self.assertTrue(all(r["cache_only"] == "True" for r in rows if r["task"] == "map_readiness"))
+
     def test_malformed_timestamps_and_wrong_endpoint_fail(self):
         a=next(a for a in self.plan if a["task"]=="route_display")
         v=a["variant"]

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 import uuid
+import urllib.request
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -43,6 +44,8 @@ def load_formal(path):
             raise ValueError("Unexpected EVACUAID component")
     if not 0 < cfg["task_timeout_ms"] < 1000 * cfg["timeout_seconds"]:
         raise ValueError("Host evidence window must exceed app deadline")
+    if type(cfg.get("map_cache_preflight", False)) is not bool:
+        raise ValueError("map_cache_preflight must be a boolean")
     return cfg
 
 
@@ -222,13 +225,21 @@ def run_attempt(device, cfg, a, row, out, build, network, viewport):
     row["utc"] = datetime.now(timezone.utc).isoformat()
     log = ""
     is_map = task == "map_readiness"
-    cache = is_map and (a["phase"] != "warmup" or a["trial"] == cfg["warmups_per_task_per_build"])
+    cache = is_map and a["phase"] != "cache_preflight" and (a["phase"] != "warmup" or a["trial"] == cfg["warmups_per_task_per_build"])
     try:
         device.stop(pkg)
-        if a["phase"] != "warmup":
+        if a["phase"] not in {"warmup", "cache_preflight"}:
             time.sleep(cfg["cooldown_seconds"])
         thermal = device.await_cool(cfg)
         write_json(proof / "conditions.json", dict(device.conditions(cfg, network), thermal_status=thermal))
+        if cfg.get("map_cache_preflight") and a["phase"] in {"formal", "warmup"}:
+            # Fail before trigger if the host backend has shut down. No automatic restart or retry.
+            base = cfg["research_backend_control_url"].rstrip("/")
+            if not base.startswith(("http://127.0.0.1:", "http://localhost:")):
+                raise RuntimeError("Research backend must be on host loopback")
+            with urllib.request.urlopen(base + "/health", timeout=5) as response:
+                if response.status != 200:
+                    raise RuntimeError("Research backend health check failed")
         alert_id = prepare_research_backend(cfg, a["session_id"], task)
         activity = LAUNCHER if is_map else a["variant"]["activity"]
         cmd = ["am", "start", "-n", pkg + "/" + activity, "--es", "task", task,
@@ -363,7 +374,24 @@ def collect_formal(args, cfg):
         elif plan[0]["task"] == "map_readiness":
             viewport = tuple(json.loads((Path(args.original_dir) / "viewport.json").read_text()))
         actual_order = 0
+        preflight_rows = []
         for a, row in zip(plan, rows):
+            if not diag and cfg.get("map_cache_preflight") and a["task"] == "map_readiness":
+                # One fixed online preparation per planned map attempt, outside the measured window.
+                # The formal launch still force-stops, cools for 60 seconds and runs cache-only.
+                prep = dict(a, phase="cache_preflight", original_attempt_id=a["attempt_id"],
+                            attempt_id=a["attempt_id"] + "-cache-preflight",
+                            session_id="D" + hashlib.sha256((a["session_id"] + "-cache-preflight").encode()).hexdigest()[:40])
+                prep_row = ledger([prep], args.device)[0]
+                prep_row.update(device_model=model, android_version=android, installed_apk_sha256=hashes[row["variant"]])
+                preflight_rows.append(prep_row)
+                try:
+                    run_attempt(device, cfg, prep, prep_row, out, args.build_id, initial["ssid"], viewport)
+                finally:
+                    save_csv(out / "cache-preflights.csv", FIELDS, preflight_rows)
+                if prep_row["status"] != "ok":
+                    row.update(status="setup_error", details="Online cache preflight failed: " + prep_row["status"])
+                    raise RuntimeError(row["details"])
             run_attempt(device, cfg, a, row, out, args.build_id, initial["ssid"], viewport)
             if row["triggered"]:
                 actual_order += 1
@@ -371,6 +399,8 @@ def collect_formal(args, cfg):
             save_csv(file, FIELDS, rows)
             if not diag:
                 save_csv(out / "official_pairs.csv", PAIR_FIELDS, complete_pairs(rows))
+            if not diag and cfg.get("map_cache_preflight") and row["status"] == "setup_error":
+                raise RuntimeError(f"Setup failed: {row['attempt_id']}: {row.get('details', '')}")
     except (KeyboardInterrupt, OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as err:
         for r in rows + warm_rows:
             if r.get("status") == "not_attempted":

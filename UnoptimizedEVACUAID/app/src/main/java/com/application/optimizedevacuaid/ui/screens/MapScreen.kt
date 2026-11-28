@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.application.optimizedevacuaid.benchmark.TaskEvents
+import com.application.optimizedevacuaid.benchmark.MapTileSnapshot
 import com.application.optimizedevacuaid.core.*
 import com.application.optimizedevacuaid.data.*
 import com.application.optimizedevacuaid.location.rememberLocationState
@@ -44,10 +45,11 @@ class DiagnosticMapView(context: Context) : MapView(context) {
     var afterNextDraw: (() -> Unit)? = null
     private class TileFrame {
         var viewport: Pair<Int, Int>? = null
+        var tiles: MapTileSnapshot? = null
     }
 
     private var readyToken = 0
-    private var tileCompletion: ((Pair<Int, Int>?) -> Unit)? = null
+    private var tileCompletion: ((Pair<Int, Int>?, MapTileSnapshot) -> Unit)? = null
     private var tileObserver: ViewTreeObserver? = null
     private var pendingTileFrame: TileFrame? = null
 
@@ -60,9 +62,10 @@ class DiagnosticMapView(context: Context) : MapView(context) {
             if (isHardwareAccelerated) {
                 viewTreeObserver.registerFrameCommitCallback {
                     val viewport = frame.viewport
-                    if (viewport != null && tileCompletion === complete) {
+                    val tiles = frame.tiles
+                    if (viewport != null && tiles != null && tileCompletion === complete) {
                         stopObservingTiles()
-                        complete(viewport)
+                        complete(viewport, tiles)
                     }
                 }
             }
@@ -70,7 +73,7 @@ class DiagnosticMapView(context: Context) : MapView(context) {
         true
     }
 
-    fun observeTiles(token: Int, completion: (Pair<Int, Int>?) -> Unit) {
+    fun observeTiles(token: Int, completion: (Pair<Int, Int>?, MapTileSnapshot) -> Unit) {
         if (readyToken == token) return
         stopObservingTiles()
         readyToken = token
@@ -114,8 +117,11 @@ class DiagnosticMapView(context: Context) : MapView(context) {
         val states = tiles?.tileStates
         if (width > 0 && height > 0 && tiles?.isEnabled == true && states != null && states.isDone &&
             tilesReady(states.total, states.upToDate)) {
-            if (isHardwareAccelerated) frame.viewport = width to height
-            else tileCompletion?.let { complete -> stopObservingTiles(); complete(null) }
+            val snapshot = MapTileSnapshot.from(states)
+            if (isHardwareAccelerated) {
+                frame.viewport = width to height
+                frame.tiles = snapshot
+            } else tileCompletion?.let { complete -> stopObservingTiles(); complete(null, snapshot) }
         }
     }
 }
@@ -219,6 +225,7 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
         kotlinx.coroutines.delay((timeoutMillis - elapsedSinceProcessStart).coerceAtLeast(0L))
         map.stopObservingTiles()
         val states = map.overlayManager.tilesOverlay?.tileStates
+        events?.recordMapTileState(readyToken, states?.let { MapTileSnapshot.from(it) })
         events?.finish(readyToken,
             if (states != null && tilesReady(states.total, states.upToDate)) "timeout_frame_commit"
             else if ((states?.upToDate ?: 0) == 0) "timeout_blank_map" else "timeout_incomplete_map",
@@ -269,7 +276,8 @@ fun MapScreen(modifier: Modifier = Modifier, permission: LocationPermission = Lo
     }
     Box(modifier.fillMaxSize()) {
         AndroidView(factory = { map }, modifier = Modifier.fillMaxSize(), update = { view ->
-            view.observeTiles(readyToken) { viewport ->
+            view.observeTiles(readyToken) { viewport, snapshot ->
+                events?.recordMapTileState(readyToken, snapshot)
                 if (viewport == null) {
                     events?.finish(readyToken, "unsupported_software_rendering", "draw_callback")
                 } else {
