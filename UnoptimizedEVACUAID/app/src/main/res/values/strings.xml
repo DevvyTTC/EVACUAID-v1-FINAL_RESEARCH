@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">EVACUAID Prototype</string>
+    <string name="app_name">Unoptimized EVACUAID</string>
     <string name="nav_help">Help</string>
     <string name="nav_map">Map</string>
     <string name="nav_settings">Settings</string>

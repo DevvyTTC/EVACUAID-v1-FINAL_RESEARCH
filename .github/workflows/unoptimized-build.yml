@@ -1,0 +1,85 @@
+name: EVACUAID variants build and tests
+
+on:
+  push:
+    branches:
+      - codex/evacuaid-shared-server-variants
+      - codex/evacuaid-formal-paired
+      - codex/evacuaid-map-cache-validation
+    paths:
+      - 'UnoptimizedEVACUAID/**'
+      - 'OptimizedEVACUAID/**'
+      - 'benchmarks/**'
+      - '.github/workflows/unoptimized-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  formal-host-tests:
+    name: Formal benchmark host tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'scipy>=1.10,<2'
+      - run: python -m unittest discover -s benchmarks -p 'test_*.py' -v
+
+  build-and-test:
+    name: Android debug, benchmark, unit tests and lint
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [UnoptimizedEVACUAID, OptimizedEVACUAID]
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Check out exact development branch
+        uses: actions/checkout@v4
+
+      - name: Configure Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          ls -la "$ANDROID_HOME/cmdline-tools" || true
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)"
+          if [[ -z "$SDKMANAGER" ]]; then
+            echo "::error::Android SDK command-line tools are not installed"
+            exit 2
+          fi
+          echo "Using $SDKMANAGER"
+          "$SDKMANAGER" --version
+          "$SDKMANAGER" --install "platforms;android-37.1" "build-tools;36.0.0"
+
+      - name: Record toolchain versions
+        run: |
+          java -version
+          cd "${{ matrix.project }}"
+          chmod +x ./gradlew
+          ./gradlew --version
+
+      - name: Unit tests, builds, and lint
+        working-directory: ${{ matrix.project }}
+        run: |
+          ./gradlew --stacktrace --no-daemon -PbuildId="${GITHUB_SHA}" testDebugUnitTest assembleDebug assembleBenchmark assembleDebugAndroidTest lintDebug lintBenchmark
+
+      - name: Upload build reports and APKs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-validation-${{ github.sha }}
+          if-no-files-found: warn
+          path: |
+            ${{ matrix.project }}/app/build/reports/**
+            ${{ matrix.project }}/app/build/test-results/**
+            ${{ matrix.project }}/app/build/outputs/**/*.apk

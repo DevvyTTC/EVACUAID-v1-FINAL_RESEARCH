@@ -1,0 +1,29 @@
+{
+  "protocol_version": "evacuaid-visible-tasks-v3",
+  "approval_status": "provisional; no final device/API endpoint validation",
+  "planning_device_count": 5,
+  "trials_per_task": 5,
+  "seed": 20261016,
+  "start_mode": "cold_process",
+  "compilation_mode": "speed",
+  "tasks": [
+    "sos",
+    "alerts",
+    "route_display",
+    "map_readiness"
+  ],
+  "variants": [
+    {
+      "name": "optimized-candidate",
+      "application_id": "com.application.optimizedevacuaid",
+      "activity": "com.application.optimizedevacuaid.BenchmarkActivity"
+    }
+  ],
+  "primary_map_outcome": "NOT VALIDATED ON DEVICE - all viewport tiles current, then frame commit; GPS excluded",
+  "fixture_version": "evacuaid-simulation-v1",
+  "timeout_seconds": 30,
+  "research_backend_control_url": "http://127.0.0.1:8000",
+  "backend_workloads": "SOS resets to 2; Alerts resets to 2 and pre-seeds 1 simulated SOS",
+  "primary_route_outcome": "NOT VALIDATED ON DEVICE - tap with fixed test location available, live route retrieval, polyline and distance information frame commit",
+  "tile_cache_policy": "existing cache retained; cold_process is NOT cold tile cache; record/cache-match before formal comparison"
+}

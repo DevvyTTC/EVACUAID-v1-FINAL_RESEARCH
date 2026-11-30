@@ -1,5 +1,7 @@
 package com.application.optimizedevacuaid
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
@@ -20,16 +22,39 @@ import org.junit.runner.RunWith
 class PrototypeUiTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun sosAlertsAndContactsRenderTheirSimulationResults() {
-        compose.setContent { UnoptimizedEVACUAIDTheme { HelpScreen() } }
-        compose.onNodeWithContentDescription("task_sos").performClick()
-        compose.onNodeWithText(TaskFixtures.SOS_MESSAGE).assertIsDisplayed()
-        compose.onNodeWithContentDescription("task_alerts").performClick()
-        compose.onNodeWithText(TaskFixtures.alerts().first().title).assertIsDisplayed()
-        compose.onNodeWithContentDescription("task_contacts").performClick()
-        compose.onNodeWithText(TaskFixtures.contacts().first().title).assertIsDisplayed()
-        compose.onNodeWithContentDescription("task_sos").performClick()
-        compose.onNodeWithText(TaskFixtures.SOS_MESSAGE).assertIsDisplayed()
+    @Test fun routeReplacesContactsAndOpensMapWithoutBackend() {
+        var opened = false
+        compose.setContent { UnoptimizedEVACUAIDTheme { HelpScreen(openRoute = { opened = true }) } }
+        compose.onNodeWithContentDescription("task_contacts").assertDoesNotExist()
+        compose.onNodeWithText("Route Display").performClick()
+        compose.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test fun mapDrawCallbackFiresButDisabledTilesDoNotReportReady() {
+        lateinit var map: DiagnosticMapView
+        val drawn = java.util.concurrent.atomic.AtomicBoolean(false)
+        val ready = java.util.concurrent.atomic.AtomicBoolean(false)
+        compose.setContent {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.ui.viewinterop.AndroidView(factory = {
+                DiagnosticMapView(context).also {
+                    map = it
+                    it.setUseDataConnection(false)
+                    it.overlayManager.tilesOverlay?.isEnabled = false
+                }
+            }, modifier = Modifier.fillMaxSize())
+        }
+        compose.runOnIdle {
+            map.afterNextDraw = { drawn.set(true) }
+            map.afterTilesDraw = { ready.set(true) }
+            map.invalidate()
+        }
+        compose.waitUntil(5000) { drawn.get() }
+        compose.runOnIdle {
+            assertFalse(ready.get())
+            map.afterTilesDraw = null
+            map.onDetach()
+        }
     }
 
     @Test fun themeChangeReachesRootWithoutActivityRestart() {
@@ -61,7 +86,7 @@ class PrototypeUiTest {
         compose.setContent { MapScreen(fixture = true, fixtureToken = 1, fixtureFailure = failure.value) }
         compose.onNodeWithText("Synthetic drawing fixture — not a road route").assertIsDisplayed()
         compose.runOnIdle { failure.value = true }
-        compose.onNodeWithText("Route unavailable — diagnostic fixture").assertIsDisplayed()
+        compose.onNodeWithText("Route unavailable — no route displayed").assertIsDisplayed()
     }
 
     @Test fun permissionGrantUpdatesMapWithoutRestart() {

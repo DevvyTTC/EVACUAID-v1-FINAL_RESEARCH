@@ -1,9 +1,14 @@
+> Current benchmark instructions: [Visible tasks v3](../../docs/BENCHMARK_VISIBLE_TASKS_V3.md). Contacts and earlier map/route proxy instructions below are superseded. Rebuild and reinstall the benchmark APK.
+
 # Reproducible diagnostic collection
 
 **Not ready for formal research collection.** Counts, a valid baseline, analysis
-and the primary map outcome still require confirmation. Five devices/five trials
-are provisional planning values. The current build is named `remediated`; neither
-the old directory name nor the application ID makes it a valid unoptimized baseline.
+and the primary map outcome still require confirmation. For the November 3 pilot,
+see [PHASE3_BENCHMARK_PILOT.md](PHASE3_BENCHMARK_PILOT.md) and
+[`benchmarks/phase3-pilot.json`](../benchmarks/phase3-pilot.json). The temporary
+one-phone pilot is distinct from the five-device formal experiment. Five devices/five trials
+are provisional planning values. The current build is labeled `unoptimized-candidate`; these source changes alone
+do not establish a historically authentic pre-optimization baseline.
 
 ## Build and local checks
 
@@ -54,10 +59,10 @@ unsupported status. Callbacks and trace integration still need device verificati
 
 | Task | Start | End | Included / excluded |
 |---|---|---|---|
-| SOS simulation | Pointer-down observed by task button | First committed frame containing local simulation result | Gesture time + client UI; no dispatch, SMS, server or acknowledgment |
-| Alerts | Pointer-down on Test alerts | First committed result viewport frame | Fixed v1 local entries; no network; offscreen lazy rows not counted as rendered |
-| Contacts | Pointer-down on Test contacts | First committed result viewport frame | Fixed v1 non-callable test contacts; no calls |
-| Map readiness | Pointer-down on diagnostic button | First MapView draw's committed frame | Map UI construction; tiles/GPS/routes excluded |
+| SOS simulation | Pointer-down observed by task button | First committed result viewport frame containing the server's simulated acknowledgment or failure | Includes the HTTP request, backend delay and client render; no real dispatch, SMS, contacts or real GPS. |
+| Alerts | Pointer-down on Fetch test alerts | First committed result viewport frame | Retrieves up to three server records. Collector resets to two and creates one simulated SOS before timing; verify correct three-record viewport. |
+| Contacts | Pointer-down on Test contacts | First committed result viewport frame | Three local non-callable test contacts; no calls. iRespond feature equivalence unverified. |
+| Map readiness | Pointer-down on diagnostic button | First MapView draw's committed frame | **Only a proxy** for the proposed Map and Location outcome: map tiles, user GPS marker readiness and routes are excluded. Do not claim equivalence. |
 | Route overlay | Pointer-down on diagnostic button on an already initialized map | First committed MapView frame after synthetic fixture polyline is installed/drawn | Geometry-to-overlay client work; no map tiles/network/location |
 | Map failure | Pointer-down on diagnostic button | First committed frame of explicitly unavailable fixture state | No invented route geometry |
 | Live routing (opt-in) | Pointer-down on Run live_routing | Route source finishes validated parse or reports unavailable | Both provider attempts, HTTP and parsing; not client-only latency |
@@ -87,7 +92,9 @@ Edit `benchmarks/config.json` to choose task/trial counts, seed, start and compi
 conditions. `planning_device_count` documents the provisional study plan; runs
 require an explicit physical serial and do not silently invent devices. Default
 six diagnostic cases include separate map readiness, overlay and failure probes;
-they are not six newly approved research outcomes. There is one current candidate.
+they are not six newly approved research outcomes. A separate Phase 3 pilot config
+contains SOS, alerts, a route-overlay PROXY and a map-readiness PROXY, with two trials
+each on one temporary phone (eight attempts), not the formal five-phone protocol. There is one unoptimized candidate and no approved optimized counterpart.
 
 ```powershell
 adb devices -l
@@ -171,3 +178,35 @@ Sources: [Apptim metrics](https://docs.apptim.com/guides/metrics),
 7. Collect fixture failures as well as successes. Review collector raw logs and
    trace alignment before approving formal data collection. Do not automate a real
    iRespond SOS; external-app equivalence must be defined independently.
+
+
+## Phase 3 provisional four-task pilot (November 3, 2026)
+
+The reported nine successful **functional** checks on one development phone are
+not timestamp validation. The current ADB collector has no approved measure of
+GPS-marker availability or complete map tiles; `map_readiness` is a **first-frame
+proxy only**, not a validated Map and Location outcome. No iRespond SOS may be
+triggered or timed without a separate authorized and safe protocol.
+
+Preview the plan without running tests:
+
+```powershell
+python benchmarks\run.py plan --config benchmarks\phase3-pilot.json --device TEMP_PHONE_SERIAL
+```
+
+Expected schedule: **8** attempts (four tasks × two repetitions × one candidate
+variant). This is a single-phone **pilot**, not the planned 200-attempt study. The
+researcher-only reset key must be set on the host PC if running a pilot, and the
+server must be available at `http://127.0.0.1:8000` to the collector. For an
+actual physical phone, build the benchmark APK with that phone's reachable LAN
+server address; the normal debug APK does not contain `BenchmarkActivity`.
+
+See [PHASE3_BENCHMARK_PILOT.md](PHASE3_BENCHMARK_PILOT.md) for each start/end
+marker, interpretation limitations, device evidence checklist, and adviser
+approval gates. Do not modify the original manuscript before explicit approval.
+
+### November 5 correction: route is third research task
+
+The original study's task order is **SOS → Emergency Alert Feed → Evacuation Route Display → Evacuation Map Display**. An earlier Phase 3 config mistakenly substituted local `contacts` for route, but that was never an approved task replacement. The corrected `phase3-pilot.json` is now protocol `evacuaid-phase3-pilot-v2`, with `["sos", "alerts", "route_overlay", "map_readiness"]`. Keep the original six-task `config.json` as a separate engineering diagnostic plan.
+
+**Route caveat:** `route_overlay` currently times drawing an already supplied **synthetic line** on a map, not a destination selection or a real route network request. Therefore its elapsed time must be labeled **route-overlay proxy** and must not be reported as the final evacuation route generation-and-display result. Similarly, `map_readiness` is first-map-frame-only and is not proof of completed map tiles or GPS. Both endpoints require adviser approval and device validation. A contact-list display remains an additional feature test, not a primary research task. Results from v1 contacts cannot be relabeled as route results, and v1/v2 pilots must not be pooled.

@@ -1,0 +1,60 @@
+name: Phase 3 benchmark pilot host checks
+
+on:
+  push:
+    branches:
+      - codex/evacuaid-shared-server-variants
+    paths:
+      - 'UnoptimizedEVACUAID/benchmarks/**'
+      - 'OptimizedEVACUAID/benchmarks/**'
+      - 'benchmarks/**'
+      - '.github/workflows/phase3-host-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pilot-plan-validation:
+    name: Verify diagnostic scheduler (no phone, no SOS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact development revision
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run benchmark host unit tests
+        working-directory: UnoptimizedEVACUAID
+        run: python -m unittest discover -s benchmarks -p 'test_*.py' -v
+
+      - name: Run optimized benchmark host unit tests
+        working-directory: OptimizedEVACUAID
+        run: python -m unittest discover -s benchmarks -p 'test_*.py' -v
+
+      - name: Generate pilot plan, without executing any device task
+        working-directory: UnoptimizedEVACUAID
+        run: |
+          python benchmarks/run.py plan --config benchmarks/phase3-pilot.json --device pilot-phone > phase3-pilot-schedule.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("phase3-pilot-schedule.json").read_text())
+          assert "PILOT ONLY" in report["approval_status"]
+          attempts = report["schedule"]
+          assert len(attempts) == 8, len(attempts)
+          assert {x["task"] for x in attempts} == {"sos", "alerts", "route_display", "map_readiness"}
+          assert {x["variant"]["name"] for x in attempts} == {"unoptimized-candidate"}
+          print("Phase 3 pilot PLAN ONLY validated: 8 attempts, 4 tasks, 1 candidate, no real SOS.")
+          PY
+
+      - name: Retain pilot plan for adviser review
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-pilot-plan-${{ github.sha }}
+          path: UnoptimizedEVACUAID/phase3-pilot-schedule.json
+          if-no-files-found: error

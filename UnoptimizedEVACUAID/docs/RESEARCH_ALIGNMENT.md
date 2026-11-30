@@ -1,5 +1,7 @@
 # Research alignment and approval record
 
+> **2026-11-02 baseline status:** Current `main` is now an eager/unoptimized candidate. See [BASELINE_CHANGELOG.md](BASELINE_CHANGELOG.md) for exact changes. Historical statements below are kept as dated provenance; the new candidate is not an authenticated pre-optimization historical snapshot, and no performance improvement is established.
+
 This is an implementation/review record, not an approved experimental protocol.
 The manuscript remains authoritative for scope. User decisions on 15–16 October
 2026: use **five devices and five trials provisionally**, keep the conflicting

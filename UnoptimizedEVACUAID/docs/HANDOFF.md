@@ -1,3 +1,5 @@
+<!-- Historical remediation handoff; baseline status superseded by docs/BASELINE_CHANGELOG.md on 2026-11-02. -->
+
 # EVACUAID implementation handoff — 16 October 2026
 
 **Assessment: functional/diagnostic candidate built and locally tested; NOT ready

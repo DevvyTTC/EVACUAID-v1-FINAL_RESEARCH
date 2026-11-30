@@ -7,6 +7,9 @@ import argparse
 import csv
 import hashlib
 import json
+import os
+import urllib.request
+import urllib.parse
 import random
 import re
 import subprocess
@@ -15,10 +18,10 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
-FIELDS = ["device_id", "android_version", "device_model", "variant", "application_id", "task",
+FIELDS = ["device_id", "session_id", "android_version", "device_model", "variant", "application_id", "task",
           "trial", "test_order", "start_mode", "compilation_mode", "elapsed_ms", "status", "build_id",
           "endpoint", "start_ns", "end_ns", "utc", "fixture", "details"]
-TASKS = {"sos", "alerts", "contacts", "map_readiness", "route_overlay", "map_failure", "live_routing"}
+TASKS = {"sos", "alerts", "map_readiness", "route_display", "route_overlay", "map_failure"}
 
 
 def load_config(path):
@@ -27,6 +30,8 @@ def load_config(path):
         raise ValueError("trials_per_task must be positive")
     if not config["tasks"] or not set(config["tasks"]) <= TASKS:
         raise ValueError("Unknown or empty task list")
+    if not 3 <= config["timeout_seconds"] <= 120:
+        raise ValueError("timeout_seconds must be between 3 and 120")
     if config["start_mode"] not in {"cold_process", "warm_process"}:
         raise ValueError("Use cold_process or warm_process")
     if config["compilation_mode"] not in {"speed", "verify"}:
@@ -80,6 +85,52 @@ def parse_events(log):
     return result
 
 
+def validate_completion(event, task, session_id):
+    """An older APK's first-frame/fixture event cannot satisfy a v3 outcome."""
+    if event.get("protocol") != 3 or event.get("session_id") != session_id:
+        return "instrumentation_mismatch"
+    expected = {"map_readiness": "map_tiles_frame_commit",
+                "route_display": "route_display_frame_commit"}
+    if event.get("status") == "ok" and task in expected and event.get("endpoint") != expected[task]:
+        return "endpoint_mismatch"
+    return event["status"]
+
+
+def prepare_research_backend(config, session_id, task):
+    """Reset only synthetic research fixtures, never any real emergency service."""
+    if task not in {"sos", "alerts"}:
+        return
+    key = os.environ.get("EVACUAID_RESET_KEY")
+    base = config.get("research_backend_control_url", "").rstrip("/")
+    if not key or not (base.startswith("http://127.0.0.1:") or base.startswith("http://localhost:")):
+        raise RuntimeError("Test backend must run on host loopback and EVACUAID_RESET_KEY must be set")
+    reset_url = base + "/api/v1/test/reset?" + urllib.parse.urlencode({"session_id": session_id})
+    reset_request = urllib.request.Request(
+        reset_url, data=b"", method="POST", headers={"X-Test-Reset-Key": key}
+    )
+    with urllib.request.urlopen(reset_request, timeout=10) as response:
+        receipt = json.load(response)
+    if receipt.get("seeded_alert_count") != 2 or receipt.get("session_id") != session_id:
+        raise RuntimeError("Backend did not reset to exactly two test alerts")
+    if task == "alerts":
+        # Establish the third expected record before beginning the alert-fetch timer.
+        payload = json.dumps({
+            "session_id": session_id, "request_id": "preseed-" + session_id,
+            "scenario": "earthquake-drill-v1", "latitude": 14.39,
+            "longitude": 121.043, "location_source": "synthetic",
+        }).encode("utf-8")
+        create = urllib.request.Request(
+            base + "/api/v1/sos", data=payload, method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(create, timeout=10) as response:
+            acknowledgement = json.load(response)
+        if (acknowledgement.get("acknowledged") is not True or acknowledgement.get("dispatched") is not False
+                or acknowledgement.get("session_id") != session_id):
+            raise RuntimeError("Backend did not safely acknowledge seeded SOS")
+        return acknowledgement["alert_id"]
+
+
 def collect(args, config):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=False)  # Never overwrite another run.
@@ -122,9 +173,10 @@ def collect(args, config):
         writer.writeheader()
         for attempt in attempts:
             variant, task = attempt["variant"], attempt["task"]
+            session_id = "D" + hashlib.sha256(args.device.encode()).hexdigest()[:10] + "-T" + str(attempt["trial"]) + "-" + task + "-" + str(time.time_ns())
             row = dict.fromkeys(FIELDS, "")
             row.update(metadata)
-            row.update(device_id=args.device, variant=variant["name"], application_id=variant["application_id"],
+            row.update(device_id=args.device, session_id=session_id, variant=variant["name"], application_id=variant["application_id"],
                        task=task, trial=attempt["trial"], test_order=attempt["test_order"],
                        start_mode=config["start_mode"], compilation_mode=config["compilation_mode"],
                        utc=datetime.now(timezone.utc).isoformat(), status="setup_error", fixture=config["fixture_version"])
@@ -133,14 +185,16 @@ def collect(args, config):
                 if "all" in setup_errors or variant["name"] in setup_errors:
                     raise RuntimeError(setup_errors.get("all", setup_errors.get(variant["name"])))
                 pkg = variant["application_id"]
+                prepare_research_backend(config, session_id, task)
                 if config["start_mode"] == "cold_process":
                     adb("shell", "am", "force-stop", pkg)
                 elif not adb("shell", "pidof", pkg, check=False).strip():
                     # Explicit unmeasured warmup, kept alive when relaunching the activity.
-                    adb("shell", "am", "start", "-W", "-n", pkg + "/" + variant["activity"], "--es", "task", task)
+                    adb("shell", "am", "start", "-W", "-n", pkg + "/" + variant["activity"], "--es", "task", task, "--es", "session_id", session_id)
                 adb("logcat", "-c")
                 launch = adb("shell", "am", "start", "-W", "-n", pkg + "/" + variant["activity"],
-                             "--activity-clear-top", "--es", "task", task)
+                             "--activity-clear-top", "--es", "task", task, "--es", "session_id", session_id,
+                             "--el", "timeout_ms", str(int((config["timeout_seconds"] - 2) * 1000)))
                 (out / (prefix + "-launch.txt")).write_text(launch, encoding="utf-8")
                 if "Error" in launch:
                     raise RuntimeError(launch)
@@ -159,12 +213,14 @@ def collect(args, config):
                 adb("shell", "input", "tap", str(position[0]), str(position[1]))
                 deadline = time.monotonic() + config["timeout_seconds"]
                 events, log = [], ""
-                expected = "live_request" if task == "live_routing" else task
+                expected = task
                 while time.monotonic() < deadline:
                     log = adb("logcat", "-d", "-v", "brief", "EVACUAID_BENCH:I", "*:S")
                     events = [e for e in parse_events(log) if e["task"] == expected and e.get("application_id") == pkg]
-                    overlay_complete = any(e["task"] == "live_route_overlay" for e in parse_events(log))
-                    if events and (task != "live_routing" or overlay_complete):
+                    # Ignore events explicitly belonging to an earlier attempt. Legacy APKs are
+                    # retained below as instrumentation_mismatch, never counted as successes.
+                    events = [e for e in events if e.get("session_id") in (None, session_id)]
+                    if events:
                         break
                     time.sleep(0.1)
                 (out / (prefix + ".log")).write_text(log, encoding="utf-8")
@@ -173,18 +229,29 @@ def collect(args, config):
                     event = events[0]
                     for field in ("elapsed_ms", "status", "build_id", "endpoint", "start_ns", "end_ns", "fixture"):
                         row[field] = event.get(field, "")
-                    if event.get("variant") != variant["name"]:
+                    row["status"] = validate_completion(event, task, session_id)
+                    if row["status"] in {"instrumentation_mismatch", "endpoint_mismatch"}:
+                        row["details"] = "Rebuild/reinstall the v3 benchmark APK; this event cannot satisfy the configured outcome"
+                    elif event.get("variant") != variant["name"]:
                         row["status"] = "variant_mismatch"
                     elif event.get("build_id") == "local-unversioned":
                         row["status"] = "unversioned_build"
-                    if task == "live_routing" and not any(e["task"] == "live_route_overlay" for e in parse_events(log)):
-                        row["details"] = "Request completed, overlay event missing; inspect saved events"
                 elif len(events) > 1:
                     row["status"] = "ambiguous_events"
                 else:
                     row["details"] = "No matching completion event; do not discard this trial"
             except Exception as exc:
                 row["details"] = f"{type(exc).__name__}: {exc}"
+            if row["status"] != "ok":
+                # Keep app/system diagnostics even if setup or the task button failed.
+                try:
+                    (out / (prefix + "-failure.log")).write_text(
+                        adb("logcat", "-d", "-t", "1000"), encoding="utf-8")
+                    remote = "/data/local/tmp/evacuaid-failure.png"
+                    adb("shell", "screencap", "-p", remote)
+                    adb("pull", remote, str(out / (prefix + "-failure.png")))
+                except Exception:
+                    pass  # Evidence capture must never drop the scheduled CSV row.
             writer.writerow(row)
             handle.flush()
     print(out / "trials.csv")
@@ -197,6 +264,17 @@ def main():
     parser.add_argument("--device", default="planning-device-1")
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--out", default="benchmark-results/" + datetime.now().strftime("%Y%m%d-%H%M%S"))
+    # The v4 config delegates to the shared paired collector, including its extra CLI arguments.
+    import sys
+    config_parser = argparse.ArgumentParser(add_help=False)
+    config_parser.add_argument("--config")
+    selected, _ = config_parser.parse_known_args()
+    if selected.config and Path(selected.config).is_file():
+        source = json.loads(Path(selected.config).read_text(encoding="utf-8"))
+        if source.get("protocol_version") == "evacuaid-launch-pairs-v4":
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "benchmarks"))
+            from formal_runner import main as formal_main
+            return formal_main()
     args = parser.parse_args()
     config = load_config(args.config)
     if args.action == "plan":

@@ -23,9 +23,11 @@ android {
 
     buildTypes {
         debug {
+            manifestPlaceholders["researchCleartext"] = "true"
             buildConfigField("boolean", "BENCHMARK_EVENTS", "true")
         }
         release {
+            manifestPlaceholders["researchCleartext"] = "false"
             buildConfigField("boolean", "BENCHMARK_EVENTS", "false")
             optimization {
                 enable = false
@@ -33,6 +35,7 @@ android {
         }
         create("benchmark") {
             initWith(getByName("release"))
+            manifestPlaceholders["researchCleartext"] = "true"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             buildConfigField("boolean", "BENCHMARK_EVENTS", "true")
@@ -48,8 +51,11 @@ android {
         buildConfig = true
     }
     defaultConfig {
-        // Shared candidate; an experimental baseline/optimized pair is not yet approved.
-        buildConfigField("String", "VARIANT_LABEL", "\"remediated\"")
+        // Eager baseline candidate; an equivalent optimized treatment has not yet been developed.
+        buildConfigField("String", "VARIANT_LABEL", "\"unoptimized-candidate\"")
+        val serverUrl = providers.gradleProperty("researchServerUrl").orElse("http://10.0.2.2:8000").get()
+        require(serverUrl.matches(Regex("https?://[A-Za-z0-9._:-]+")))
+        buildConfigField("String", "RESEARCH_SERVER_URL", "\"$serverUrl\"")
         val buildId = providers.gradleProperty("buildId").orElse("local-unversioned").get()
         require(buildId.matches(Regex("[A-Za-z0-9._-]+")))
         buildConfigField("String", "BUILD_ID", "\"$buildId\"")
